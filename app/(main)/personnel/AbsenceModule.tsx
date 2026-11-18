@@ -778,12 +778,13 @@ function CongesEnCoursTab() {
   )
 }
 
-// Vue globale réservée à l'Admin : tous les agents, tous les statuts confondus. Une demande pas
-// encore validée se corrige directement (dates/motif — bénéficiaire et type inchangés). Une
-// demande déjà VALIDEE ne se corrige plus du tout ici : seul le Directeur peut l'annuler, ce qui
-// rétablit le solde normal — sans annulation préalable, aucune modification n'est possible dessus
-// (cf. DemandeAbsenceService.modifier/annuler côté backend).
-function ToutesTab({ type }: { type: TypeAbsence }) {
+// Vue globale (tous les agents, tous les statuts confondus), ouverte à l'Admin et au Directeur —
+// ce dernier n'y vient que pour annuler une demande validée, seul le Admin peut corriger
+// (dates/motif, bénéficiaire et type inchangés) une demande pas encore traitée. Une demande déjà
+// VALIDEE ne se corrige plus du tout ici : seul le Directeur peut l'annuler, ce qui rétablit le
+// solde normal — sans annulation préalable, aucune modification n'est possible dessus (cf.
+// DemandeAbsenceService.modifier/annuler côté backend).
+function ToutesTab({ type, peutCorriger }: { type: TypeAbsence; peutCorriger: boolean }) {
   const toast = useRef<Toast>(null)
   const { user } = useContext(UserContext)
   const estDirecteur = aUnDesRoles(user, ['DIRECTEUR'])
@@ -883,12 +884,14 @@ function ToutesTab({ type }: { type: TypeAbsence }) {
   // REJETEE ou ANNULEE est définitivement close, il faut en soumettre une nouvelle.
   const actionsBody = (d: DemandeAbsence) => {
     if (d.statut === 'VALIDEE') {
-      return estDirecteur ? (
+      if (!estDirecteur) return null
+      return (
         <Button icon="pi pi-ban" label="Annuler" size="small" outlined severity="danger"
           loading={actionLoadingId === d.id} onClick={() => confirmAnnuler(d)} />
-      ) : <span className="text-color-secondary text-sm">Annulation par le Directeur requise</span>
+      )
     }
     if (d.statut === 'REJETEE' || d.statut === 'ANNULEE') return null
+    if (!peutCorriger) return null
     return <Button icon="pi pi-pencil" label="Corriger" size="small" outlined onClick={() => openEdit(d)} />
   }
 
@@ -1038,6 +1041,9 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
   const peutValider = aUnDesRoles(user, ROLES_VALIDATEURS) || estChefDivision
   const peutTelecharger = aUnDesRoles(user, ROLES_TELECHARGEMENT)
   const estAdmin = aUnDesRoles(user, ['ADMIN'])
+  // Le Directeur doit voir cet onglet même sans le rôle Admin : c'est le seul endroit où se
+  // trouve le bouton « Annuler » d'une demande validée, qui lui est réservé.
+  const peutVoirToutes = estAdmin || aUnDesRoles(user, ['DIRECTEUR'])
 
   return (
     <div className="card">
@@ -1075,9 +1081,9 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
             <MesAgentsTab />
           </TabPanel>
         )}
-        {estAdmin && (
+        {peutVoirToutes && (
           <TabPanel header="Toutes les demandes" leftIcon="pi pi-globe mr-2">
-            <ToutesTab type={type} />
+            <ToutesTab type={type} peutCorriger={estAdmin} />
           </TabPanel>
         )}
       </TabView>
