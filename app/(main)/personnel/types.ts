@@ -83,7 +83,7 @@ export const fmtTypePersonnel = (t: TypePersonnel) => ({
   EXTERNE: 'Externe',
 }[t])
 
-export type StatutAbsence = 'EN_ATTENTE_CHEF' | 'EN_ATTENTE_CSA' | 'EN_ATTENTE_DIRECTEUR' | 'VALIDEE' | 'REJETEE'
+export type StatutAbsence = 'EN_ATTENTE_CHEF' | 'EN_ATTENTE_CSA' | 'EN_ATTENTE_DIRECTEUR' | 'VALIDEE' | 'REJETEE' | 'ANNULEE'
 
 // CONGE : absence planifiée, décompte le solde de congés annuel.
 // AUTORISATION : permission ponctuelle (rdv, urgence...), ne décompte rien.
@@ -134,6 +134,11 @@ export interface DemandeAbsence {
 
   creePar: string
   dateCreation: string
+
+  // Annulation par le Directeur d'une demande déjà validée (restitue le solde décompté)
+  annuleePar?: string
+  annuleeParNom?: string
+  dateAnnulation?: string
 }
 
 export const fmtStatutAbsence = (s: StatutAbsence) => ({
@@ -142,6 +147,7 @@ export const fmtStatutAbsence = (s: StatutAbsence) => ({
   EN_ATTENTE_DIRECTEUR: 'En attente du Directeur',
   VALIDEE: 'Validée',
   REJETEE: 'Rejetée',
+  ANNULEE: 'Annulée',
 }[s])
 
 export type MoyenTransport = 'VEHICULE_PERSONNEL' | 'VEHICULE_PARC' | 'TRANSPORT_COMMUN'

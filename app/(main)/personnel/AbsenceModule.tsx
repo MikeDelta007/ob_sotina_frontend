@@ -29,6 +29,7 @@ const statutSeverity: Record<StatutAbsence, 'warning' | 'success' | 'danger' | '
   EN_ATTENTE_DIRECTEUR: 'warning',
   VALIDEE: 'success',
   REJETEE: 'danger',
+  ANNULEE: 'danger',
 }
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -777,6 +778,191 @@ function CongesEnCoursTab() {
   )
 }
 
+// Vue globale réservée à l'Admin : tous les agents, tous les statuts confondus. Une demande pas
+// encore validée se corrige directement (dates/motif — bénéficiaire et type inchangés). Une
+// demande déjà VALIDEE ne se corrige plus du tout ici : seul le Directeur peut l'annuler, ce qui
+// rétablit le solde normal — sans annulation préalable, aucune modification n'est possible dessus
+// (cf. DemandeAbsenceService.modifier/annuler côté backend).
+function ToutesTab({ type }: { type: TypeAbsence }) {
+  const toast = useRef<Toast>(null)
+  const { user } = useContext(UserContext)
+  const estDirecteur = aUnDesRoles(user, ['DIRECTEUR'])
+  const { toutes, loading, actionLoadingId, error, fetchToutes, modifier, annuler, clearError } = useAbsenceStore()
+  const [globalFilter, setGlobalFilter] = useState('')
+  const [editing, setEditing] = useState<DemandeAbsence | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dateDebut, setDateDebut] = useState<Date | null>(null)
+  const [dateFin, setDateFin] = useState<Date | null>(null)
+  const [motif, setMotif] = useState('')
+  const [motifsOptions, setMotifsOptions] = useState<{ id: string; libelle: string }[]>([])
+  const [saving, setSaving] = useState(false)
+  const [tousAgents, setTousAgents] = useState<Agent[]>([])
+  // Même plafond qu'à la création, sans exception : le solde disponible actuel de l'agent, point
+  // final — y compris pour corriger une demande déjà validée (cf. DemandeAbsenceService.modifier).
+  const [soldeConges, setSoldeConges] = useState<number | null>(null)
+
+  useEffect(() => { fetchToutes(type) }, [type])
+  useEffect(() => {
+    axiosInstance.get('demande-absence/motifs').then(({ data }) => setMotifsOptions(data)).catch(() => {})
+    axiosInstance.get('personnel/tous-agents').then(({ data }) => setTousAgents(data)).catch(() => setTousAgents([]))
+  }, [])
+
+  const openEdit = async (d: DemandeAbsence) => {
+    setEditing(d)
+    setDateDebut(new Date(d.dateDebut)); setDateFin(new Date(d.dateFin)); setMotif(d.motif ?? '')
+    clearError()
+    if (d.type === 'CONGE') {
+      // La liste peut ne pas encore être chargée si on ouvre « Corriger » juste après avoir
+      // changé d'onglet (effet encore en vol) — on la recharge alors à la demande pour ne jamais
+      // laisser le plafond/grisage silencieusement désactivé faute de données.
+      let liste = tousAgents
+      if (liste.length === 0) {
+        try {
+          const { data } = await axiosInstance.get('personnel/tous-agents')
+          liste = data
+          setTousAgents(data)
+        } catch { liste = [] }
+      }
+      const agent = liste.find(a => a.id === d.demandeurId)
+      setSoldeConges(agent?.soldeDisponible ?? agent?.soldeConges ?? null)
+    } else {
+      setSoldeConges(null)
+    }
+    setDialogOpen(true)
+  }
+
+  const motifValideEdit = editing?.type === 'AUTORISATION' ? !!motif.trim() : true
+  const nombreJoursEdit = dateDebut && dateFin
+    ? Math.round((Date.UTC(dateFin.getFullYear(), dateFin.getMonth(), dateFin.getDate())
+        - Date.UTC(dateDebut.getFullYear(), dateDebut.getMonth(), dateDebut.getDate())) / 86400000) + 1
+    : 0
+  const depasseSoldeEdit = editing?.type === 'CONGE' && soldeConges != null && nombreJoursEdit > soldeConges
+  // Les jours au-delà du plafond apparaissent grisés dans le calendrier, comme pour une nouvelle
+  // demande (cf. MesDemandesTab) — la saisie elle-même empêche déjà de dépasser le solde.
+  const maxDateFinEdit = editing?.type === 'CONGE' && dateDebut && soldeConges != null
+    ? new Date(dateDebut.getFullYear(), dateDebut.getMonth(), dateDebut.getDate() + (soldeConges - 1), 23, 59, 59, 999)
+    : undefined
+
+  const submitEdit = async () => {
+    if (!editing || !dateDebut || !dateFin || !motifValideEdit || depasseSoldeEdit) return
+    setSaving(true)
+    try {
+      await modifier(editing.id, { type: editing.type, dateDebut: toIso(dateDebut), dateFin: toIso(dateFin), motif: motif.trim() })
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande corrigée avec succès', life: 4000 })
+      setDialogOpen(false)
+    } catch { /* error déjà affiché via le store */ }
+    finally { setSaving(false) }
+  }
+
+  const doAnnuler = async (d: DemandeAbsence) => {
+    try {
+      await annuler(d.id, type)
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande annulée, solde rétabli', life: 4000 })
+    } catch { /* error déjà affiché via le store */ }
+  }
+  const confirmAnnuler = (d: DemandeAbsence) => {
+    confirmDialog({
+      message: `Annuler la demande validée de ${d.demandeurNom} ? Ses ${d.nombreJours} jour(s) seront rétablis dans son solde.`,
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Annuler la demande',
+      acceptClassName: 'p-button-danger',
+      rejectLabel: 'Retour',
+      accept: () => doAnnuler(d),
+    })
+  }
+
+  const dateBody = (d: DemandeAbsence) => (
+    <span>{new Date(d.dateDebut).toLocaleDateString('fr-FR')} → {new Date(d.dateFin).toLocaleDateString('fr-FR')}</span>
+  )
+  const statutBody = (d: DemandeAbsence) => <Tag severity={statutSeverity[d.statut]} value={fmtStatutAbsence(d.statut)} />
+  const typeBody = (d: DemandeAbsence) => <Tag severity={d.type === 'CONGE' ? 'info' : 'warning'} value={d.type === 'CONGE' ? 'Congé' : 'Autorisation'} />
+  // Même règle que partout ailleurs dans l'application (Mes demandes, À valider…) : dès qu'un
+  // validateur s'est prononcé, plus aucune correction n'est possible — seule une demande encore
+  // EN_ATTENTE_* se corrige directement ; une VALIDEE passe par l'annulation du Directeur ; une
+  // REJETEE ou ANNULEE est définitivement close, il faut en soumettre une nouvelle.
+  const actionsBody = (d: DemandeAbsence) => {
+    if (d.statut === 'VALIDEE') {
+      return estDirecteur ? (
+        <Button icon="pi pi-ban" label="Annuler" size="small" outlined severity="danger"
+          loading={actionLoadingId === d.id} onClick={() => confirmAnnuler(d)} />
+      ) : <span className="text-color-secondary text-sm">Annulation par le Directeur requise</span>
+    }
+    if (d.statut === 'REJETEE' || d.statut === 'ANNULEE') return null
+    return <Button icon="pi pi-pencil" label="Corriger" size="small" outlined onClick={() => openEdit(d)} />
+  }
+
+  return (
+    <div>
+      <Toast ref={toast} />
+      <ConfirmDialog />
+      <p className="text-color-secondary mb-3">
+        Vue globale, tous agents et tous statuts confondus — une demande non encore validée se corrige directement ;
+        une demande déjà validée doit d&apos;abord être annulée par le Directeur (solde rétabli) avant toute correction.
+      </p>
+      <DataTable value={toutes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+        emptyMessage="Aucune demande" responsiveLayout="scroll"
+        globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'motif', 'statut', 'motifRejetChef', 'motifRejetCsa', 'motifRejet']}
+        header={
+          <div className="flex justify-content-end">
+            <span className="p-input-icon-left">
+              <i className="pi pi-search" />
+              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
+            </span>
+          </div>
+        }>
+        <Column header="Agent" field="demandeurNom" />
+        <Column header="Type" body={typeBody} />
+        <Column header="Période" body={dateBody} />
+        <Column header="Jours" field="nombreJours" />
+        {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
+        <Column header="Étapes" body={etapesBody} />
+        <Column header="Statut" body={statutBody} />
+        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+      </DataTable>
+
+      <Dialog header={`Corriger la demande de ${editing?.demandeurNom ?? ''}`} visible={dialogOpen} onHide={() => setDialogOpen(false)}
+        style={{ width: '30rem' }} draggable={false}
+        footer={
+          <div className="flex gap-2">
+            <Button label="Annuler" outlined className="flex-1" onClick={() => setDialogOpen(false)} />
+            <Button label={saving ? 'Enregistrement…' : 'Enregistrer'} className="flex-1" loading={saving}
+              disabled={!dateDebut || !dateFin || !motifValideEdit || depasseSoldeEdit} onClick={submitEdit} />
+          </div>
+        }>
+        <div className="flex flex-column gap-3">
+          {editing?.type === 'CONGE' && soldeConges != null && (
+            <Message severity="info" text={`Solde de congés disponible pour cette correction : ${soldeConges} jour(s)`} className="w-full" />
+          )}
+          <div className="field">
+            <label className="block text-sm font-medium mb-1">Date de début</label>
+            <Calendar value={dateDebut} onChange={e => setDateDebut(e.value as Date)} dateFormat="dd/mm/yy" showIcon className="w-full" selectOtherMonths />
+          </div>
+          <div className="field">
+            <label className="block text-sm font-medium mb-1">Date de fin</label>
+            <Calendar value={dateFin} onChange={e => setDateFin(e.value as Date)} dateFormat="dd/mm/yy" showIcon className="w-full"
+              minDate={dateDebut ?? undefined} maxDate={maxDateFinEdit} selectOtherMonths />
+          </div>
+          {nombreJoursEdit > 0 && (
+            <div className={depasseSoldeEdit ? 'text-red-600 text-sm' : 'text-color-secondary text-sm'}>
+              {nombreJoursEdit} jour(s)
+              {depasseSoldeEdit && soldeConges != null && ` — dépasse le solde disponible (${soldeConges} j.)`}
+            </div>
+          )}
+          {editing?.type === 'AUTORISATION' && (
+            <div className="field">
+              <label className="block text-sm font-medium mb-1">Motif</label>
+              <Dropdown value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+                optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
+            </div>
+          )}
+          {error && <Message severity="error" text={error} className="w-full" />}
+        </div>
+      </Dialog>
+    </div>
+  )
+}
+
 function MesAgentsTab() {
   const [agents, setAgents] = useState<Agent[]>([])
   const [loading, setLoading] = useState(false)
@@ -851,6 +1037,7 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
   const estChefService = estChefDivision && !estSuperviseurGlobal
   const peutValider = aUnDesRoles(user, ROLES_VALIDATEURS) || estChefDivision
   const peutTelecharger = aUnDesRoles(user, ROLES_TELECHARGEMENT)
+  const estAdmin = aUnDesRoles(user, ['ADMIN'])
 
   return (
     <div className="card">
@@ -886,6 +1073,11 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
         {estChefService && (
           <TabPanel header="Mes agents" leftIcon="pi pi-users mr-2">
             <MesAgentsTab />
+          </TabPanel>
+        )}
+        {estAdmin && (
+          <TabPanel header="Toutes les demandes" leftIcon="pi pi-globe mr-2">
+            <ToutesTab type={type} />
           </TabPanel>
         )}
       </TabView>

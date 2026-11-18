@@ -16,6 +16,8 @@ interface AbsenceStore {
   demandesDeMesAgents: DemandeAbsence[]
   demandesTraitees: DemandeAbsence[]
   congesEnCours: DemandeAbsence[]
+  // Vue globale (tous agents, tous statuts) — réservée à l'Admin, pour supervision et correction.
+  toutes: DemandeAbsence[]
   loading: boolean
   error: string | null
   actionLoadingId: string | null
@@ -25,11 +27,13 @@ interface AbsenceStore {
   fetchDemandesDeMesAgents: (type: TypeAbsence) => Promise<void>
   fetchDemandesTraitees: (type: TypeAbsence) => Promise<void>
   fetchCongesEnCours: () => Promise<void>
+  fetchToutes: (type: TypeAbsence) => Promise<void>
   creer: (payload: CreerAbsencePayload) => Promise<void>
   modifier: (id: string, payload: CreerAbsencePayload) => Promise<void>
   supprimer: (id: string, type: TypeAbsence) => Promise<void>
   valider: (id: string, type: TypeAbsence) => Promise<void>
   rejeter: (id: string, motif: string, type: TypeAbsence) => Promise<void>
+  annuler: (id: string, type: TypeAbsence) => Promise<void>
   definirSuppleant: (id: string, suppleantId: string | null) => Promise<void>
   clearError: () => void
 }
@@ -40,6 +44,7 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
   demandesDeMesAgents: [],
   demandesTraitees: [],
   congesEnCours: [],
+  toutes: [],
   loading: false,
   error: null,
   actionLoadingId: null,
@@ -89,13 +94,21 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
     finally { set({ loading: false }) }
   },
 
+  // Réservée à l'Admin côté backend — échec silencieux pour tout autre rôle (pas d'onglet associé).
+  fetchToutes: async (type) => {
+    try {
+      const { data } = await axiosInstance.get('demande-absence/toutes', { params: { type } })
+      set({ toutes: data })
+    } catch { set({ toutes: [] }) }
+  },
+
   creer: async (payload) => {
     set({ loading: true, error: null })
     try {
       await axiosInstance.post('demande-absence', payload)
       await get().fetchMesDemandes(payload.type)
     } catch (e: any) {
-      set({ error: e.response?.data?.message ?? 'Erreur lors de la création de la demande' })
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? 'Erreur lors de la création de la demande' })
       throw e
     } finally { set({ loading: false }) }
   },
@@ -104,9 +117,9 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
     set({ loading: true, error: null })
     try {
       await axiosInstance.put(`demande-absence/${id}`, payload)
-      await get().fetchMesDemandes(payload.type)
+      await Promise.all([get().fetchMesDemandes(payload.type), get().fetchToutes(payload.type)])
     } catch (e: any) {
-      set({ error: e.response?.data?.message ?? 'Erreur lors de la modification de la demande' })
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? 'Erreur lors de la modification de la demande' })
       throw e
     } finally { set({ loading: false }) }
   },
@@ -117,7 +130,7 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
       await axiosInstance.delete(`demande-absence/${id}`)
       await get().fetchMesDemandes(type)
     } catch (e: any) {
-      set({ error: e.response?.data?.message ?? 'Erreur lors de la suppression de la demande' })
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? 'Erreur lors de la suppression de la demande' })
       throw e
     } finally { set({ actionLoadingId: null }) }
   },
@@ -128,7 +141,7 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
       await axiosInstance.put(`demande-absence/${id}/valider`)
       await Promise.all([get().fetchAValider(type), get().fetchDemandesDeMesAgents(type), get().fetchDemandesTraitees(type)])
     } catch (e: any) {
-      set({ error: e.response?.data?.message ?? 'Erreur lors de la validation' })
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? 'Erreur lors de la validation' })
       throw e
     } finally { set({ actionLoadingId: null }) }
   },
@@ -139,7 +152,20 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
       await axiosInstance.put(`demande-absence/${id}/rejeter`, { motif })
       await Promise.all([get().fetchAValider(type), get().fetchDemandesDeMesAgents(type), get().fetchDemandesTraitees(type)])
     } catch (e: any) {
-      set({ error: e.response?.data?.message ?? 'Erreur lors du rejet' })
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? 'Erreur lors du rejet' })
+      throw e
+    } finally { set({ actionLoadingId: null }) }
+  },
+
+  // Réservée au Directeur côté backend — rétablit le solde de l'agent (congé rendu, ou cumul
+  // d'autorisation retiré) et bascule la demande en ANNULEE.
+  annuler: async (id, type) => {
+    set({ actionLoadingId: id, error: null })
+    try {
+      await axiosInstance.put(`demande-absence/${id}/annuler`)
+      await Promise.all([get().fetchToutes(type), get().fetchCongesEnCours()])
+    } catch (e: any) {
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? "Erreur lors de l'annulation" })
       throw e
     } finally { set({ actionLoadingId: null }) }
   },
@@ -150,7 +176,7 @@ export const useAbsenceStore = create<AbsenceStore>((set, get) => ({
       await axiosInstance.put(`demande-absence/${id}/suppleant`, { suppleantId })
       await get().fetchCongesEnCours()
     } catch (e: any) {
-      set({ error: e.response?.data?.message ?? "Erreur lors de la désignation du suppléant" })
+      set({ error: e.response?.data?.errorMessage ?? e.response?.data?.message ?? "Erreur lors de la désignation du suppléant" })
       throw e
     } finally { set({ actionLoadingId: null }) }
   },
