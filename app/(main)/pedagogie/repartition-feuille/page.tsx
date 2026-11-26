@@ -1291,7 +1291,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-6">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 id="profil"
                                                 name="profil"
                                                 value={formik.values.profil}
@@ -1514,7 +1514,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-4">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 disabled={isAdmin}
                                                 id="profil"
                                                 name="profil"

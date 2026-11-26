@@ -1033,7 +1033,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-6">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 id="profil"
                                                 name="profil"
                                                 value={formik.values.profil}
@@ -1109,7 +1109,7 @@ const CalendarDemo = () => {
                                     <div className="formgrid grid">
                                         <div className="field col-12">
                                             <label className="block text-sm font-medium mb-1">Rôles supplémentaires</label>
-                                            <MultiSelect
+                                            <MultiSelect filter
                                                 value={formik.values.droitsSupplementaires ?? []}
                                                 onChange={(e) => formik.setFieldValue('droitsSupplementaires', e.value)}
                                                 options={DROITS_SUPPLEMENTAIRES}
@@ -1259,7 +1259,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-4">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 disabled={isAdmin}
                                                 id="profil"
                                                 name="profil"
@@ -1277,7 +1277,7 @@ const CalendarDemo = () => {
                                     <div className="formgrid grid">
                                         <div className="field col-12">
                                             <label className="block text-sm font-medium mb-1">Rôles supplémentaires</label>
-                                            <MultiSelect
+                                            <MultiSelect filter
                                                 value={formik2.values.droitsSupplementaires ?? []}
                                                 onChange={(e) => formik2.setFieldValue('droitsSupplementaires', e.value)}
                                                 options={DROITS_SUPPLEMENTAIRES}

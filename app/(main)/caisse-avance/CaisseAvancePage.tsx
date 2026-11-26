@@ -335,13 +335,13 @@ export default function CaisseAvancePage() {
         {periodeType !== 'TOUTES' && (
           <div>
             <label className="block text-sm text-color-secondary mb-1">Année</label>
-            <Dropdown value={periodeAnnee} options={ANNEE_OPTIONS} onChange={e => setPeriodeAnnee(e.value)} />
+            <Dropdown filter value={periodeAnnee} options={ANNEE_OPTIONS} onChange={e => setPeriodeAnnee(e.value)} />
           </div>
         )}
         {periodeType === 'MOIS' && (
           <div>
             <label className="block text-sm text-color-secondary mb-1">Mois</label>
-            <Dropdown value={periodeMois} options={MOIS_OPTIONS} onChange={e => setPeriodeMois(e.value)} />
+            <Dropdown filter value={periodeMois} options={MOIS_OPTIONS} onChange={e => setPeriodeMois(e.value)} />
           </div>
         )}
         {periodeType === 'SEMAINE' && (
@@ -440,8 +440,8 @@ export default function CaisseAvancePage() {
                   <InputText value={search} onChange={e => setSearch(e.target.value)}
                     placeholder="Rechercher par numéro ou motif…" className="w-full" />
                 </span>
-                <Dropdown value={filterType} options={TYPE_OPTIONS} onChange={e => setFilterType(e.value)} />
-                <Dropdown value={filterMode} options={MODE_OPTIONS} onChange={e => setFilterMode(e.value)} />
+                <Dropdown filter value={filterType} options={TYPE_OPTIONS} onChange={e => setFilterType(e.value)} />
+                <Dropdown filter value={filterMode} options={MODE_OPTIONS} onChange={e => setFilterMode(e.value)} />
                 <Button label="Exporter" icon="pi pi-file-excel" outlined
                   loading={exportingMandatements} onClick={exportMandatements} />
               </div>

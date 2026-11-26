@@ -212,7 +212,7 @@ export default function MandatementModal() {
             <label className="block text-sm text-color-secondary mb-1">
               Expression de besoin * — pré-remplit montant, motif et bénéficiaire
             </label>
-            <Dropdown value={expressionBesoinId} className="w-full"
+            <Dropdown filter value={expressionBesoinId} className="w-full"
               options={expressionsDisponibles.map(eb => ({
                 label: `${designationEb(eb)} — ${fmt(eb.montantReel ?? eb.montantInitial)} (${eb.creeParNom || eb.creePar})`,
                 value: eb.id,
@@ -235,7 +235,7 @@ export default function MandatementModal() {
               </div>
               <div className="col-12 md:col-6 field">
                 <label className="block text-sm text-color-secondary mb-1">Motif *</label>
-                <Dropdown value={ligneSimple.motifId} className="w-full"
+                <Dropdown filter value={ligneSimple.motifId} className="w-full"
                   options={motifs.map(m => ({ label: m.libelle, value: m.id }))}
                   placeholder="Choisir un motif…"
                   onChange={e => {

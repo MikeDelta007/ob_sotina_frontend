@@ -292,7 +292,7 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
           {type === 'AUTORISATION' && (
             <div className="field">
               <label className="block text-sm font-medium mb-1">Motif</label>
-              <Dropdown value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+              <Dropdown filter value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
                 optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
             </div>
           )}
@@ -588,7 +588,7 @@ function AValiderTab({ type, pourAgentsDuChef = false }: { type: TypeAbsence; po
             {type === 'AUTORISATION' && (
               <div className="field">
                 <label className="block text-sm font-medium mb-1">Motif</label>
-                <Dropdown value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+                <Dropdown filter value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
                   optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
               </div>
             )}
@@ -955,7 +955,7 @@ function ToutesTab({ type, peutCorriger }: { type: TypeAbsence; peutCorriger: bo
           {editing?.type === 'AUTORISATION' && (
             <div className="field">
               <label className="block text-sm font-medium mb-1">Motif</label>
-              <Dropdown value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+              <Dropdown filter value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
                 optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
             </div>
           )}

@@ -129,7 +129,7 @@ function ChauffeursContent() {
           </div>
           <div className="field">
             <label className="block text-sm font-medium mb-1">Fonction</label>
-            <Dropdown value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
+            <Dropdown filter value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
               optionLabel="libelle" optionValue="id" showClear placeholder="Sélectionner une fonction (ex : Chauffeur)" className="w-full" />
             {!fonctionChauffeurParDefaut() && (
               <small className="text-color-secondary">

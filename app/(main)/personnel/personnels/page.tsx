@@ -238,7 +238,7 @@ function PersonnelContent() {
                 <InputText value={email} onChange={e => setEmail(e.target.value)} onBlur={() => markTouched('email')} className="w-full" />
               </FormField>
               <FormField label="Civilité" required error={shouldShowError('civilite') ? fieldErrors.civilite : undefined}>
-                <Dropdown value={civilite} onChange={e => setCivilite(e.value)} onBlur={() => markTouched('civilite')} options={civiliteOptions} placeholder="Civilité" className="w-full" />
+                <Dropdown filter value={civilite} onChange={e => setCivilite(e.value)} onBlur={() => markTouched('civilite')} options={civiliteOptions} placeholder="Civilité" className="w-full" />
               </FormField>
               <FormField label="Matricule" hint="Optionnel" error={shouldShowError('matricule') ? fieldErrors.matricule : undefined}>
                 <InputText value={matricule} onChange={e => setMatricule(e.target.value)} onBlur={() => markTouched('matricule')} className="w-full" />
@@ -249,14 +249,14 @@ function PersonnelContent() {
           <FormSection title="Affectation">
             <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2">
               <FormField label="Type" required>
-                <Dropdown value={typePersonnel} onChange={e => setTypePersonnel(e.value)} options={typePersonnelOptions} placeholder="Type" className="w-full" />
+                <Dropdown filter value={typePersonnel} onChange={e => setTypePersonnel(e.value)} options={typePersonnelOptions} placeholder="Type" className="w-full" />
               </FormField>
               <FormField label="Division" required>
-                <Dropdown value={divisionId} onChange={e => setDivisionId(e.value)} options={allDivisions}
+                <Dropdown filter value={divisionId} onChange={e => setDivisionId(e.value)} options={allDivisions}
                   optionLabel="libelle" optionValue="id" placeholder="Division" className="w-full" />
               </FormField>
               <FormField label="Fonction" required>
-                <Dropdown value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
+                <Dropdown filter value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
                   optionLabel="libelle" optionValue="id" placeholder="Fonction" className="w-full" />
               </FormField>
               {editing && (

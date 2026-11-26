@@ -161,7 +161,7 @@ export default function MesExpressionsTab() {
           <div className="grid formgrid">
             <div className="col-12 field mb-2">
               <label className="block text-sm text-color-secondary mb-1">Désignation *</label>
-              <Dropdown value={motifId} options={motifs.map(m => ({ label: m.libelle, value: m.id }))}
+              <Dropdown filter value={motifId} options={motifs.map(m => ({ label: m.libelle, value: m.id }))}
                 onChange={e => setMotifId(e.value)} className="w-full" placeholder="Choisir un motif…" />
             </div>
             <div className="col-12 field mb-2">

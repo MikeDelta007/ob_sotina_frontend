@@ -61,7 +61,7 @@ export default function LigneFactureRow({ ligne, index, canRemove, expressionsDi
 
       <div className="field">
         <label className="block text-sm text-color-secondary mb-1">Expression de besoin *</label>
-        <Dropdown value={ligne.expressionBesoinId || ''} className="w-full"
+        <Dropdown filter value={ligne.expressionBesoinId || ''} className="w-full"
           options={optionsExpressions.map(eb => ({
             label: `${designationEb(eb)} — ${fmt(eb.montantReel ?? eb.montantInitial)} (${eb.creeParNom || eb.creePar})`,
             value: eb.id,
@@ -79,7 +79,7 @@ export default function LigneFactureRow({ ligne, index, canRemove, expressionsDi
         </div>
         <div className="col-12 md:col-6 field">
           <label className="block text-sm text-color-secondary mb-1">Motif</label>
-          <Dropdown value={ligne.motifId} className="w-full"
+          <Dropdown filter value={ligne.motifId} className="w-full"
             options={motifs.map(m => ({ label: m.libelle, value: m.id }))}
             placeholder="Choisir un motif…"
             onChange={e => {

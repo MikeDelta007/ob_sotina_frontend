@@ -155,7 +155,7 @@ function VoituresContent() {
 
           <div className="field">
             <label className="block text-sm font-medium mb-1">Propriétaire</label>
-            <Dropdown value={proprietaireType}
+            <Dropdown filter value={proprietaireType}
               onChange={e => { setProprietaireType(e.value); setProprietaireAgentId(null); setProprietairePersonnelId(null) }}
               options={proprietaireOptions} className="w-full" />
           </div>
