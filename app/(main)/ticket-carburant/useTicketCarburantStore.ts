@@ -5,8 +5,7 @@ import type { MotifCarburant, TicketCarburant, Ville } from './types'
 interface CreerPayload {
   motifId: string
   date: string
-  villeDepartId: string
-  villeArriveeId: string
+  villeArriveeIds: string[]
   nombreTicketsDemande: number
 }
 

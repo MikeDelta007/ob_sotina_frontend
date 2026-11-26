@@ -20,8 +20,8 @@ export interface TicketCarburant {
   date: string
   villeDepartId: string
   villeDepartNom: string
-  villeArriveeId: string
-  villeArriveeNom: string
+  villeArriveeIds: string[]
+  villeArriveeNoms: string[]
   nombreTicketsDemande: number
   nombreTicketsAccorde?: number
   statut: StatutTC

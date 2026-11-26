@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 // Petits composants 100 % Tailwind (préfixe tw-) du module Ticket restaurant — sans PrimeReact.
 // Tailwind est configuré sans "preflight" : chaque élément natif doit donc être stylé explicitement.
@@ -146,7 +146,7 @@ export function Tableau<T>({ lignes, colonnes, recherche, vide, chargement, ente
 export function SelectionMultiple({ options, valeur, onChange, placeholder }:
   { options: { label: string; value: string }[]; valeur: string[]; onChange: (v: string[]) => void; placeholder: string }) {
   const [filtre, setFiltre] = useState('')
-  const visibles = options.filter(o => o.label.toLowerCase().includes(filtre.trim().toLowerCase()))
+  const visibles = options.filter(o => (o.label ?? '').toLowerCase().includes(filtre.trim().toLowerCase()))
   const basculer = (v: string) => onChange(valeur.includes(v) ? valeur.filter(x => x !== v) : [...valeur, v])
 
   return (
@@ -175,6 +175,62 @@ export function SelectionMultiple({ options, valeur, onChange, placeholder }:
           </label>
         ))}
       </div>
+    </div>
+  )
+}
+
+// Sélecteur unique avec recherche : remplace un <select> natif quand la liste d'options est
+// longue (ex. 400+ villes) — champ texte qui filtre une liste déroulante, sans dépendance
+// PrimeReact (ce module reste 100 % Tailwind).
+export function SelectionUnique({ options, valeur, onChange, placeholder, optionsDesactivees }: {
+  options: { label: string; value: string }[]
+  valeur: string
+  onChange: (v: string) => void
+  placeholder: string
+  optionsDesactivees?: string[]
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  const [filtre, setFiltre] = useState('')
+  const ref = useRef<HTMLDivElement>(null)
+  const selection = options.find(o => o.value === valeur)
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) { setOuvert(false); setFiltre('') }
+    }
+    document.addEventListener('mousedown', onClickOutside)
+    return () => document.removeEventListener('mousedown', onClickOutside)
+  }, [])
+
+  const visibles = options.filter(o => (o.label ?? '').toLowerCase().includes(filtre.trim().toLowerCase()))
+
+  const choisir = (v: string) => { onChange(v); setFiltre(''); setOuvert(false) }
+
+  return (
+    <div className="tw-relative" ref={ref}>
+      <button type="button" onClick={() => setOuvert(o => !o)}
+        className={`${CLASSE_INPUT} tw-flex tw-items-center tw-justify-between tw-gap-2 tw-text-left`}>
+        <span className={selection ? '' : 'tw-text-gray-400'}>{selection?.label ?? placeholder}</span>
+        <span className="tw-text-gray-400">▾</span>
+      </button>
+      {ouvert && (
+        <div className="tw-absolute tw-z-10 tw-mt-1 tw-w-full tw-rounded-lg tw-border tw-border-gray-200 tw-bg-white tw-shadow-lg">
+          <input autoFocus value={filtre} onChange={e => setFiltre(e.target.value)} placeholder="Rechercher…"
+            className={`${CLASSE_INPUT} tw-rounded-b-none tw-border-0 tw-border-b tw-border-gray-200`} />
+          <div className="tw-max-h-56 tw-overflow-y-auto">
+            {visibles.length === 0 && <div className="tw-px-3 tw-py-4 tw-text-center tw-text-sm tw-text-gray-400">Aucun résultat</div>}
+            {visibles.map(o => {
+              const desactivee = optionsDesactivees?.includes(o.value)
+              return (
+                <button key={o.value} type="button" disabled={desactivee} onClick={() => choisir(o.value)}
+                  className={`tw-flex tw-w-full tw-items-center tw-px-3 tw-py-2 tw-text-left tw-text-sm disabled:tw-cursor-not-allowed disabled:tw-opacity-40 ${o.value === valeur ? 'tw-bg-blue-50 tw-text-blue-700 tw-font-medium' : 'tw-text-gray-700 hover:tw-bg-gray-50'}`}>
+                  {o.label || '—'}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

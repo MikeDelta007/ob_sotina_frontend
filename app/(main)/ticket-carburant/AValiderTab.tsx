@@ -58,7 +58,7 @@ export default function AValiderTab() {
     { titre: 'Demandeur', rendu: t => t.creeParNom || t.creePar },
     { titre: 'Division', rendu: t => t.divisionLibelle || '—' },
     { titre: 'Date', rendu: t => new Date(t.date).toLocaleDateString('fr-FR') },
-    { titre: 'Trajet', rendu: t => `${t.villeDepartNom} — ${t.villeArriveeNom}` },
+    { titre: 'Trajet', rendu: t => `${t.villeDepartNom} — ${(t.villeArriveeNoms ?? []).join(' — ')}` },
     { titre: 'Motif', rendu: t => t.motifLibelle },
     { titre: 'Demandé', rendu: t => t.nombreTicketsDemande, alignement: 'centre' },
     {
@@ -84,7 +84,7 @@ export default function AValiderTab() {
       {error && <Alerte>{error}</Alerte>}
 
       <Tableau lignes={aValider} colonnes={colonnes} chargement={loading}
-        recherche={t => `${t.creeParNom ?? ''} ${t.creePar} ${t.motifLibelle} ${t.villeDepartNom} ${t.villeArriveeNom}`}
+        recherche={t => `${t.creeParNom ?? ''} ${t.creePar} ${t.motifLibelle} ${t.villeDepartNom} ${(t.villeArriveeNoms ?? []).join(' ')}`}
         vide="Aucune demande en attente" />
 
       <Modal ouvert={!!validerTarget} titre="Valider la demande de carburant" onFermer={fermerValider}
@@ -98,7 +98,7 @@ export default function AValiderTab() {
         }>
         <div className="tw-flex tw-flex-col tw-gap-3">
           <p className="tw-m-0 tw-text-sm tw-text-gray-500">
-            {validerTarget?.nombreTicketsDemande} ticket(s) demandé(s) pour le trajet {validerTarget?.villeDepartNom} — {validerTarget?.villeArriveeNom}.
+            {validerTarget?.nombreTicketsDemande} ticket(s) demandé(s) pour le trajet {validerTarget?.villeDepartNom} — {(validerTarget?.villeArriveeNoms ?? []).join(' — ')}.
           </p>
           <Champ etiquette="Nombre de tickets accordé *">
             <input type="number" min={1} value={nombreAccorde}

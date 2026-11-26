@@ -30,7 +30,7 @@ export default function ToutesTab() {
   const colonnes: Colonne<TicketCarburant>[] = [
     { titre: 'Demandeur', rendu: t => t.creeParNom || t.creePar },
     { titre: 'Date', rendu: t => new Date(t.date).toLocaleDateString('fr-FR') },
-    { titre: 'Trajet', rendu: t => `${t.villeDepartNom} — ${t.villeArriveeNom}` },
+    { titre: 'Trajet', rendu: t => `${t.villeDepartNom} — ${(t.villeArriveeNoms ?? []).join(' — ')}` },
     { titre: 'Demandé', rendu: t => t.nombreTicketsDemande, alignement: 'centre' },
     { titre: 'Accordé', rendu: t => t.nombreTicketsAccorde ?? '—', alignement: 'centre' },
     { titre: 'Statut', rendu: t => <Badge couleur={COULEUR_STATUT[t.statut]}>{STATUT_LABEL[t.statut]}</Badge>, alignement: 'centre' },
@@ -47,7 +47,7 @@ export default function ToutesTab() {
     <div className="tw-flex tw-flex-col tw-gap-3">
       {erreurTelechargement && <Alerte>Téléchargement impossible</Alerte>}
       <Tableau lignes={toutes} colonnes={colonnes} chargement={loading}
-        recherche={t => `${t.creeParNom ?? ''} ${t.creePar} ${t.motifLibelle} ${t.villeDepartNom} ${t.villeArriveeNom}`}
+        recherche={t => `${t.creeParNom ?? ''} ${t.creePar} ${t.motifLibelle} ${t.villeDepartNom} ${(t.villeArriveeNoms ?? []).join(' ')}`}
         vide="Aucune demande de carburant" />
     </div>
   )
