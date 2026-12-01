@@ -1,8 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { saveAs } from 'file-saver'
+import { Dropdown } from 'primereact/dropdown'
+import { MultiSelect } from 'primereact/multiselect'
 import axiosInstance from '@/app/api/axiosInstance'
-import { Alerte, Badge, Bouton, Champ, CLASSE_INPUT, Modal, SelectionMultiple, Tableau, type Colonne } from './ui'
+import { Alerte, Badge, Bouton, Champ, Modal, Tableau, type Colonne } from './ui'
 import { useTicketRestaurantStore } from './useTicketRestaurantStore'
 import { fmt, datesCochees, MONTANT_PAR_JOUR, STATUT_LABEL, type StatutTR, type TicketRestaurant } from './types'
 
@@ -60,52 +62,52 @@ export default function MesTicketsTab() {
     {
       titre: 'Actions', alignement: 'centre',
       rendu: t => t.statut === 'VALIDEE' && (
-        <Bouton chargement={downloadingId === t.id} onClick={() => telecharger(t)}>Télécharger le PDF</Bouton>
+        <Bouton icone="pi pi-download" chargement={downloadingId === t.id} onClick={() => telecharger(t)}>Télécharger le PDF</Bouton>
       ),
     },
   ]
 
+  const agentsOptions = mesAgents.map(a => ({ label: `${a.lastname ?? ''} ${a.firstname ?? ''}`.trim(), value: a.id }))
+
   return (
     <div>
       <Tableau lignes={mesTickets} colonnes={colonnes} chargement={loading}
+        titre="Mes demandes" sousTitre="Demandes de tickets restaurant et leur statut" icone="pi-ticket"
         recherche={t => `${STATUT_LABEL[t.statut]} ${t.motifLibelle ?? ''} ${t.motifRejet ?? ''} ${(t.agentNoms ?? []).join(' ')}`}
         vide="Aucune demande de tickets restaurant"
-        entete={<Bouton onClick={openCreate}>+ Nouvelle demande</Bouton>} />
+        entete={<Bouton icone="pi pi-plus" onClick={openCreate}>Nouvelle demande</Bouton>} />
 
       <Modal ouvert={dialogOpen} titre="Nouvelle demande de tickets restaurant" onFermer={() => setDialogOpen(false)}
         pied={
           <>
-            <Bouton variante="contour" className="tw-flex-1" onClick={() => setDialogOpen(false)} disabled={submitting}>Annuler</Bouton>
-            <Bouton className="tw-flex-1" chargement={submitting} onClick={enregistrer}>Enregistrer</Bouton>
+            <Bouton variante="contour" className="flex-1" onClick={() => setDialogOpen(false)} disabled={submitting}>Annuler</Bouton>
+            <Bouton className="flex-1" chargement={submitting} onClick={enregistrer}>Enregistrer</Bouton>
           </>
         }>
-        <div className="tw-flex tw-flex-col tw-gap-5">
-          <div className="tw-rounded-lg tw-bg-gray-50 tw-px-4 tw-py-3 tw-text-sm tw-text-gray-600">
-            Demande pour aujourd&apos;hui, <span className="tw-font-medium tw-text-gray-800">{AUJOURDHUI}</span>.
-          </div>
+        <div className="flex flex-column gap-3">
+          <Alerte type="info">
+            Demande pour aujourd&apos;hui, <strong>{AUJOURDHUI}</strong>.
+          </Alerte>
 
           <Champ etiquette="Motif *">
-            <select value={motifId} onChange={e => setMotifId(e.target.value)} className={CLASSE_INPUT}>
-              <option value="">Choisir…</option>
-              {motifs.map(m => <option key={m.id} value={m.id}>{m.libelle}</option>)}
-            </select>
+            <Dropdown value={motifId} onChange={e => setMotifId(e.value)} options={motifs}
+              optionLabel="libelle" optionValue="id" placeholder="Choisir…" className="w-full" />
           </Champ>
 
           <Champ etiquette="Agents * (tout le personnel)">
-            <SelectionMultiple valeur={agentIds} onChange={setAgentIds}
-              placeholder={agentsErreur ? 'Liste indisponible' : 'Rechercher un agent…'}
-              options={mesAgents.map(a => ({ label: `${a.lastname ?? ''} ${a.firstname ?? ''}`.trim(), value: a.id }))} />
+            <MultiSelect value={agentIds} onChange={e => setAgentIds(e.value)} options={agentsOptions}
+              display="chip" filter placeholder={agentsErreur ? 'Liste indisponible' : 'Choisir les agents…'} className="w-full" />
             {agentsErreur && (
-              <span className="tw-text-xs tw-text-red-600">
+              <small className="p-error">
                 La liste des agents n&apos;a pas pu être chargée (vérifiez que le backend est à jour et redémarré).
-              </span>
+              </small>
             )}
           </Champ>
 
           {agentIds.length > 0 && (
-            <div className="tw-flex tw-items-center tw-justify-between tw-rounded-lg tw-bg-gray-50 tw-px-4 tw-py-3">
-              <span className="tw-text-sm tw-text-gray-500">{fmt(MONTANT_PAR_JOUR)} × {agentIds.length} agent(s)</span>
-              <strong className="tw-text-gray-800">{fmt(montantTotal)}</strong>
+            <div className="etp-total">
+              <span>{fmt(MONTANT_PAR_JOUR)} × {agentIds.length} agent(s)</span>
+              <strong>{fmt(montantTotal)}</strong>
             </div>
           )}
 

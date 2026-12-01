@@ -10,6 +10,7 @@ import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
 import { useCaisseStore } from './useCaisseStore'
 import { modeAuto, fmt, type Mandatement } from './types'
+import { TableToolbar } from '../components/ui/PageShell'
 
 interface Props { lectureSeule?: boolean }
 
@@ -77,26 +78,21 @@ export default function ReliquatsTab({ lectureSeule = false }: Props) {
         {reliquats.length} reliquat(s) en attente · total à payer {fmt(totalReliquats)}
       </p>
 
-      <DataTable value={reliquats} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucun reliquat en attente" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['montantTotal', 'montantAvance', 'montantReliquat']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="N° Facture(s)" body={facturesBody} />
-        <Column header="Total" body={(m: Mandatement) => fmt(m.montantTotal)} align="right" alignHeader="right" />
-        <Column header="Avance versée" body={(m: Mandatement) => fmt(m.montantAvance ?? 0)} align="right" alignHeader="right" />
-        <Column header="Reliquat à payer"
-          body={(m: Mandatement) => <strong className="text-orange-600">{fmt(m.montantReliquat ?? 0)}</strong>}
-          align="right" alignHeader="right" />
-        <Column header="Date" body={dateBody} />
-        {!lectureSeule && <Column header="Action" body={actionsBody} align="center" alignHeader="center" />}
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={reliquats} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucun reliquat en attente" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['montantTotal', 'montantAvance', 'montantReliquat']}
+          header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+          <Column header="N° Facture(s)" body={facturesBody} />
+          <Column header="Total" body={(m: Mandatement) => fmt(m.montantTotal)} align="right" alignHeader="right" />
+          <Column header="Avance versée" body={(m: Mandatement) => fmt(m.montantAvance ?? 0)} align="right" alignHeader="right" />
+          <Column header="Reliquat à payer"
+            body={(m: Mandatement) => <strong className="text-orange-600">{fmt(m.montantReliquat ?? 0)}</strong>}
+            align="right" alignHeader="right" />
+          <Column header="Date" body={dateBody} />
+          {!lectureSeule && <Column header="Action" body={actionsBody} align="center" alignHeader="center" />}
+        </DataTable>
+      </div>
 
       <Dialog header="Confirmer le paiement du reliquat" visible={!!selected} onHide={fermer}
         style={{ width: '30rem' }} footer={footer} draggable={false}>

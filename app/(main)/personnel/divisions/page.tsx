@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, TableToolbar, StatusBadge } from '../../components/ui/PageShell'
+import BasculeConfirmee from '../../components/ui/BasculeConfirmee'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
@@ -65,41 +67,39 @@ function DivisionsContent() {
   }
 
   const chefBody = (d: Division) => d.chefServiceNom ?? chefs.find(c => c.value === d.chefServiceId)?.label ?? '—'
-  const actifBody = (d: Division) => <Tag severity={d.actif ? 'success' : 'secondary'} value={d.actif ? 'Actif' : 'Inactif'} />
+  const actifBody = (d: Division) => (
+    <BasculeConfirmee value={d.actif} libelle={`la division « ${d.libelle} »`}
+      onChange={actif => updateDivision(d.id, { libelle: d.libelle, chefServiceId: d.chefServiceId ?? null, actif })} />
+  )
   const actionsBody = (d: Division) => (
     <div className="flex gap-2 justify-content-center">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(d)} />
-      {d.actif && <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(d)} />}
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(d)} />
+      {d.actif && <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(d)} />}
     </div>
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-sitemap"
+      title={<>Divisions</>}
+      subtitle={<>Divisions utilisées pour rattacher les agents et router les demandes d&apos;absence</>}
+      actions={<Button label="Nouvelle division" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} />}
+    >
       <ConfirmDialog />
-      <div className="mb-4 flex justify-content-between align-items-start">
-        <div>
-          <h3 className="m-0">Divisions</h3>
-          <p className="text-color-secondary mt-1 mb-0">Divisions utilisées pour rattacher les agents et router les demandes d&apos;absence</p>
-        </div>
-        <Button label="Nouvelle division" icon="pi pi-plus" onClick={openCreate} />
+      <div className="etp-card">
+        <DataTable className="etp-list" value={allDivisions} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucune division enregistrée" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['libelle']}
+          header={
+            <TableToolbar icon="pi-list" title="Liste des divisions" subtitle="Libellé, chef de service et statut"
+              search={globalFilter} onSearch={setGlobalFilter} />
+          }>
+          <Column header="Libellé" field="libelle" />
+          <Column header="Chef de service" body={chefBody} />
+          <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={allDivisions} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucune division enregistrée" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['libelle']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Libellé" field="libelle" />
-        <Column header="Chef de service" body={chefBody} />
-        <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       <Dialog header={editing ? 'Modifier la division' : 'Nouvelle division'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '28rem' }} draggable={false}
@@ -129,7 +129,7 @@ function DivisionsContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

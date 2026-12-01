@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, TableToolbar, StatusBadge } from '../../components/ui/PageShell'
+import BasculeConfirmee from '../../components/ui/BasculeConfirmee'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
@@ -64,46 +66,41 @@ function ChauffeursContent() {
   }
 
   const fonctionBody = (c: Chauffeur) => c.fonction?.libelle || '—'
-  const actifBody = (c: Chauffeur) => <Tag severity={c.actif ? 'success' : 'secondary'} value={c.actif ? 'Actif' : 'Inactif'} />
+  const actifBody = (c: Chauffeur) => (
+    <BasculeConfirmee value={c.actif} libelle={`le chauffeur « ${c.firstname} ${c.lastname} »`}
+      onChange={actif => updateChauffeur(c.id, { firstname: c.firstname, lastname: c.lastname, phone: c.phone ?? '', fonction: c.fonction ?? null, actif })} />
+  )
   const actionsBody = (c: Chauffeur) => (
     <div className="flex gap-2 justify-content-center">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(c)} />
-      {c.actif && <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(c)} />}
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(c)} />
+      {c.actif && <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(c)} />}
     </div>
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-id-card"
+      title={<>Chauffeurs</>}
+      subtitle={<>Personnel de fonction &quot;Chauffeur&quot; (généralement externe à l&apos;Office du Bac, sans compte), pouvant être désigné conducteur d&apos;une mission</>}
+      actions={<Button label="Nouveau chauffeur" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} />}
+    >
       <ConfirmDialog />
-      <div className="mb-4 flex justify-content-between align-items-start">
-        <div>
-          <h3 className="m-0">Chauffeurs</h3>
-          <p className="text-color-secondary mt-1 mb-0">
-            Personnel de fonction &quot;Chauffeur&quot; (généralement externe à l&apos;Office du Bac, sans compte),
-            pouvant être désigné conducteur d&apos;une mission
-          </p>
-        </div>
-        <Button label="Nouveau chauffeur" icon="pi pi-plus" onClick={openCreate} />
+      <div className="etp-card">
+        <DataTable className="etp-list" value={allChauffeurs} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucun chauffeur enregistré" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['firstname', 'lastname', 'phone', 'fonction.libelle']}
+          header={
+            <TableToolbar icon="pi-list" title="Liste des chauffeurs" subtitle="Conducteurs désignables sur un ordre de mission"
+              search={globalFilter} onSearch={setGlobalFilter} />
+          }>
+          <Column header="Prénom" field="firstname" />
+          <Column header="Nom" field="lastname" />
+          <Column header="Téléphone" field="phone" body={(c: Chauffeur) => c.phone || '—'} />
+          <Column header="Fonction" body={fonctionBody} />
+          <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={allChauffeurs} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucun chauffeur enregistré" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['firstname', 'lastname', 'phone', 'fonction.libelle']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Prénom" field="firstname" />
-        <Column header="Nom" field="lastname" />
-        <Column header="Téléphone" field="phone" body={(c: Chauffeur) => c.phone || '—'} />
-        <Column header="Fonction" body={fonctionBody} />
-        <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       <Dialog header={editing ? 'Modifier' : 'Nouveau personnel'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '25rem' }} draggable={false}
@@ -146,7 +143,7 @@ function ChauffeursContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

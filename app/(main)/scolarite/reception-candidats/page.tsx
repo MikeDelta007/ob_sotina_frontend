@@ -924,22 +924,22 @@ interface DownloadPDFButtonProps {
 
     const productDialogFooter = (
         <>
-            <Button label="Valider" icon="pi pi-check" text onClick={saveProduct} />
-            <Button label="Fermer" icon="pi pi-times" text onClick={hideDialog} />
+            <Button label="Valider" icon="pi pi-check" onClick={saveProduct} />
+            <Button label="Fermer" icon="pi pi-times" outlined onClick={hideDialog} />
         </>
     );
     const deleteProductDialogFooter = (
         <>
-            <Button label="No" icon="pi pi-times" text onClick={hideDeleteProductDialog} />
-            <Button label="Yes" icon="pi pi-check" text onClick={deleteProduct} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={deleteProduct} />
         </>
     );
 
 
     const deleteProductsDialogFooter = (
         <>
-            <Button label="No" icon="pi pi-times" text onClick={hideDeleteProductsDialog} />
-            <Button label="Yes" icon="pi pi-check" text onClick={deleteSelectedProducts} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductsDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={deleteSelectedProducts} />
         </>
     );
     
@@ -997,7 +997,7 @@ interface DownloadPDFButtonProps {
 
     const deleteDialogFooter = (
             <>
-                <Button label="Confirmer" icon="pi pi-check" text onClick={deleteData} />
+                <Button label="Confirmer" icon="pi pi-check" onClick={deleteData} />
             </>
     );
 

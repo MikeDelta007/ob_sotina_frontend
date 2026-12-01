@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, HeroChip, TableToolbar, StatusBadge } from '../../components/ui/PageShell'
+import BasculeConfirmee from '../../components/ui/BasculeConfirmee'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
@@ -167,42 +169,45 @@ function PersonnelContent() {
   const divisionBody = (p: Chauffeur) => p.division?.libelle || '—'
   const fonctionBody = (p: Chauffeur) => p.fonction?.libelle || '—'
   const typeBody = (p: Chauffeur) => p.typePersonnel ? fmtTypePersonnel(p.typePersonnel) : '—'
-  const actifBody = (p: Chauffeur) => <Tag severity={p.actif ? 'success' : 'secondary'} value={p.actif ? 'Actif' : 'Inactif'} />
+  const actifBody = (p: Chauffeur) => (
+    <BasculeConfirmee value={p.actif} libelle={`la fiche de « ${p.firstname} ${p.lastname} »`}
+      onChange={actif => updateChauffeur(p.id, {
+        firstname: p.firstname, lastname: p.lastname, phone: p.phone ?? '', email: p.email ?? '', matricule: p.matricule ?? '',
+        civilite: p.civilite ?? null, division: p.division ?? null, fonction: p.fonction ?? null, typePersonnel: p.typePersonnel ?? null,
+        bank: p.bank ?? '', code_bank: p.code_bank ?? '', code_agc: p.code_agc ?? '', num_compte: p.num_compte ?? '', key_rib: p.key_rib ?? '',
+        actif,
+      })} />
+  )
   const actionsBody = (p: Chauffeur) => (
-    <div className="tw-flex tw-justify-center tw-gap-2">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(p)} />
-      {p.actif && <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(p)} />}
+    <div className="flex justify-content-center gap-2">
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(p)} />
+      {p.actif && <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(p)} />}
     </div>
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-users"
+      title="Personnel"
+      subtitle="Fiches personnel sans compte applicatif (chauffeurs, personnel externe...) — importables en masse depuis Excel"
+      chips={<HeroChip icon="pi-database">{allChauffeurs.length} fiche{allChauffeurs.length > 1 ? 's' : ''}</HeroChip>}
+      actions={
+        <>
+          <Button label="Importer Excel" icon="pi pi-upload" onClick={() => { setImportFile(null); clearError(); setImportDialogOpen(true) }} />
+          <Button label="Nouveau" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} />
+        </>
+      }
+    >
       <Toast ref={toast} />
       <ConfirmDialog />
-      <div className="tw-mb-6 tw-flex tw-flex-col tw-items-start tw-justify-between tw-gap-4 sm:tw-flex-row sm:tw-items-center">
-        <div>
-          <h3 className="tw-m-0 tw-text-xl tw-font-semibold">Personnel</h3>
-          <p className="tw-mt-1 tw-mb-0 tw-text-sm tw-text-[var(--text-color-secondary)]">
-            Fiches personnel sans compte applicatif (chauffeurs, personnel externe...) — importables en masse depuis Excel
-          </p>
-        </div>
-        <div className="tw-flex tw-gap-2">
-          <Button label="Importer Excel" icon="pi pi-upload" outlined onClick={() => { setImportFile(null); clearError(); setImportDialogOpen(true) }} />
-          <Button label="Nouveau" icon="pi pi-plus" onClick={openCreate} />
-        </div>
-      </div>
 
-      <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-[var(--surface-border)]">
-        <DataTable value={allChauffeurs} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+      <div className="etp-card">
+        <DataTable className="etp-list" value={allChauffeurs} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
           emptyMessage="Aucun personnel enregistré" responsiveLayout="scroll"
           globalFilter={globalFilter} globalFilterFields={['firstname', 'lastname', 'matricule', 'phone', 'division.libelle', 'fonction.libelle']}
           header={
-            <div className="tw-flex tw-justify-end">
-              <span className="p-input-icon-left">
-                <i className="pi pi-search" />
-                <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-              </span>
-            </div>
+            <TableToolbar icon="pi-list" title="Liste du personnel" subtitle="Identité, rattachement et statut"
+              search={globalFilter} onSearch={setGlobalFilter} />
           }>
           <Column header="Prénom" field="firstname" />
           <Column header="Nom" field="lastname" />
@@ -219,15 +224,15 @@ function PersonnelContent() {
       <Dialog header={editing ? 'Modifier' : 'Nouveau personnel'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '48rem' }} draggable={false}
         footer={
-          <div className="tw-flex tw-gap-2">
-            <Button label="Annuler" outlined className="tw-flex-1" onClick={() => setDialogOpen(false)} />
-            <Button label={loading ? 'Enregistrement…' : 'Enregistrer'} className="tw-flex-1" loading={loading}
+          <div className="flex gap-2">
+            <Button label="Annuler" outlined className="flex-1" onClick={() => setDialogOpen(false)} />
+            <Button label={loading ? 'Enregistrement…' : 'Enregistrer'} className="flex-1" loading={loading}
               disabled={!formValide} onClick={save} />
           </div>
         }>
-        <div className="tw-flex tw-flex-col tw-gap-4 tw-pt-2">
+        <div className="flex flex-column gap-3 pt-2">
           <FormSection title="Identité">
-            <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2">
+            <div className="ui-form-grid cols-2">
               <FormField label="Prénom" required error={shouldShowError('firstname') ? fieldErrors.firstname : undefined}>
                 <InputText value={firstname} onChange={e => setFirstname(e.target.value)} onBlur={() => markTouched('firstname')} className="w-full" autoFocus />
               </FormField>
@@ -250,7 +255,7 @@ function PersonnelContent() {
           </FormSection>
 
           <FormSection title="Affectation">
-            <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2">
+            <div className="ui-form-grid cols-2">
               <FormField label="Type" required>
                 <Dropdown value={typePersonnel} onChange={e => setTypePersonnel(e.value)} options={typePersonnelOptions} placeholder="Type" className="w-full" />
               </FormField>
@@ -263,16 +268,16 @@ function PersonnelContent() {
                   optionLabel="libelle" optionValue="id" placeholder="Fonction" className="w-full" />
               </FormField>
               {editing && (
-                <div className="tw-flex tw-items-end tw-gap-2 tw-pb-1.5">
+                <div className="flex align-items-end gap-2 pb-2">
                   <InputSwitch inputId="actifPersonnel" checked={actif} onChange={e => setActif(!!e.value)} />
-                  <label htmlFor="actifPersonnel" className="tw-text-sm">Actif</label>
+                  <label htmlFor="actifPersonnel" className="text-sm">Actif</label>
                 </div>
               )}
             </div>
           </FormSection>
 
           <FormSection title="Coordonnées bancaires">
-            <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-3">
+            <div className="ui-form-grid cols-3">
               <FormField label="Banque" required error={shouldShowError('bank') ? bankErrors.bank : undefined}>
                 <Dropdown value={selectedBanque} onChange={e => handleBanqueChange(e.value)} onBlur={() => markTouched('bank')}
                   options={banques} optionLabel="name" filter showClear placeholder="Choisir une banque" className="w-full" />
@@ -299,14 +304,14 @@ function PersonnelContent() {
       <Dialog header="Importer un fichier Excel" visible={importDialogOpen} onHide={() => setImportDialogOpen(false)}
         style={{ width: '32rem' }} draggable={false}
         footer={
-          <div className="tw-flex tw-gap-2">
-            <Button label="Annuler" outlined className="tw-flex-1" onClick={() => setImportDialogOpen(false)} />
-            <Button label={importing ? 'Import…' : 'Importer'} className="tw-flex-1" loading={importing}
+          <div className="flex gap-2">
+            <Button label="Annuler" outlined className="flex-1" onClick={() => setImportDialogOpen(false)} />
+            <Button label={importing ? 'Import…' : 'Importer'} className="flex-1" loading={importing}
               disabled={!importFile} onClick={doImport} />
           </div>
         }>
-        <div className="tw-flex tw-flex-col tw-gap-3">
-          <p className="tw-m-0 tw-text-sm tw-text-[var(--text-color-secondary)]">
+        <div className="flex flex-column gap-3">
+          <p className="m-0 text-sm text-color-secondary">
             Les colonnes sont détectées par leur nom d&apos;en-tête (peu importe l&apos;ordre) : Prénom(s), Nom,
             Téléphone (ou Contact), Email, Division (ou Service), Fonction — obligatoires. Matricule, Civilité,
             Type de personnel — optionnels (absents d&apos;un export classique, à ajouter si besoin). Division et
@@ -319,7 +324,7 @@ function PersonnelContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

@@ -277,8 +277,8 @@ const ValidationCandidat = () => {
 
     const deleteProductDialogFooter__ = (
             <>
-                <Button label="Oui" icon="pi pi-check" text onClick={() => corrigerCoupon(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-                <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog__} />
+                <Button label="Oui" icon="pi pi-check" onClick={() => corrigerCoupon(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+                <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog__} />
             </>
     );
 

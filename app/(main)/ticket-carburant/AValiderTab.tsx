@@ -1,8 +1,10 @@
 'use client'
 import { useContext, useEffect, useState } from 'react'
+import { InputNumber } from 'primereact/inputnumber'
+import { InputTextarea } from 'primereact/inputtextarea'
 import { UserContext } from '@/app/userContext'
 import { aUnDesRoles } from '@/app/rolesUtilisateur'
-import { Alerte, Bouton, Champ, CLASSE_INPUT, Modal, Tableau, type Colonne } from '../ticket-restaurant/ui'
+import { Alerte, Bouton, Champ, Modal, Tableau, type Colonne } from '../ticket-restaurant/ui'
 import { useTicketCarburantStore } from './useTicketCarburantStore'
 import type { TicketCarburant } from './types'
 import { refreshNotificationCounts } from '@/layout/useNotificationCounts'
@@ -13,7 +15,7 @@ export default function AValiderTab() {
   const estDirecteur = aUnDesRoles(user, ['DIRECTEUR', 'ASSISTANTE_DIRECTEUR'])
 
   const [validerTarget, setValiderTarget] = useState<TicketCarburant | null>(null)
-  const [nombreAccorde, setNombreAccorde] = useState<number | ''>('')
+  const [nombreAccorde, setNombreAccorde] = useState<number | null>(null)
   const [rejetTarget, setRejetTarget] = useState<TicketCarburant | null>(null)
   const [motifRejet, setMotifRejet] = useState('')
   const [err, setErr] = useState('')
@@ -32,7 +34,7 @@ export default function AValiderTab() {
     if (!validerTarget) return
     if (!nombreAccorde || nombreAccorde <= 0) { setErr('Le nombre de tickets accordé est requis'); return }
     try {
-      await valider(validerTarget.id, nombreAccorde as number)
+      await valider(validerTarget.id, nombreAccorde)
       refreshNotificationCounts()
       fermerValider()
     } catch {
@@ -64,12 +66,12 @@ export default function AValiderTab() {
     {
       titre: 'Actions', alignement: 'centre',
       rendu: t => (
-        <div className="tw-flex tw-justify-center tw-gap-2">
-          <Bouton variante="succes" chargement={actionLoadingId === t.id}
+        <div className="flex justify-content-center gap-2">
+          <Bouton variante="succes" icone="pi pi-check" chargement={actionLoadingId === t.id}
             onClick={() => (estDirecteur ? ouvrirValiderDirecteur(t) : validerDirect(t))}>
             Valider
           </Bouton>
-          <Bouton variante="contour" className="!tw-border-red-300 !tw-text-red-600" disabled={actionLoadingId === t.id}
+          <Bouton variante="dangerContour" icone="pi pi-times" disabled={actionLoadingId === t.id}
             onClick={() => ouvrirRejet(t)}>
             Rejeter
           </Bouton>
@@ -79,31 +81,30 @@ export default function AValiderTab() {
   ]
 
   return (
-    <div className="tw-flex tw-flex-col tw-gap-3">
-      <p className="tw-m-0 tw-text-sm tw-text-gray-500">{aValider.length} demande(s) en attente de votre validation</p>
+    <div className="flex flex-column gap-3">
       {error && <Alerte>{error}</Alerte>}
 
       <Tableau lignes={aValider} colonnes={colonnes} chargement={loading}
+        titre="À valider" sousTitre={`${aValider.length} demande(s) en attente de votre validation`} icone="pi-check-square"
         recherche={t => `${t.creeParNom ?? ''} ${t.creePar} ${t.motifLibelle} ${t.villeDepartNom} ${t.villeArriveeNom}`}
         vide="Aucune demande en attente" />
 
       <Modal ouvert={!!validerTarget} titre="Valider la demande de carburant" onFermer={fermerValider}
         pied={
           <>
-            <Bouton variante="contour" className="tw-flex-1" onClick={fermerValider}>Annuler</Bouton>
-            <Bouton variante="succes" className="tw-flex-1" chargement={actionLoadingId === validerTarget?.id} onClick={confirmerValiderDirecteur}>
+            <Bouton variante="contour" className="flex-1" onClick={fermerValider}>Annuler</Bouton>
+            <Bouton variante="succes" className="flex-1" chargement={actionLoadingId === validerTarget?.id} onClick={confirmerValiderDirecteur}>
               Confirmer la validation
             </Bouton>
           </>
         }>
-        <div className="tw-flex tw-flex-col tw-gap-3">
-          <p className="tw-m-0 tw-text-sm tw-text-gray-500">
+        <div className="flex flex-column gap-3">
+          <Alerte type="info">
             {validerTarget?.nombreTicketsDemande} ticket(s) demandé(s) pour le trajet {validerTarget?.villeDepartNom} — {validerTarget?.villeArriveeNom}.
-          </p>
+          </Alerte>
           <Champ etiquette="Nombre de tickets accordé *">
-            <input type="number" min={1} value={nombreAccorde}
-              onChange={e => setNombreAccorde(e.target.value === '' ? '' : Number(e.target.value))}
-              className={CLASSE_INPUT} />
+            <InputNumber value={nombreAccorde} onValueChange={e => setNombreAccorde(e.value ?? null)} min={1}
+              showButtons className="w-full" inputClassName="w-full" />
           </Champ>
           {err && <Alerte>{err}</Alerte>}
         </div>
@@ -112,16 +113,16 @@ export default function AValiderTab() {
       <Modal ouvert={!!rejetTarget} titre="Rejeter la demande" onFermer={fermerRejet}
         pied={
           <>
-            <Bouton variante="contour" className="tw-flex-1" onClick={fermerRejet}>Annuler</Bouton>
-            <Bouton variante="danger" className="tw-flex-1" chargement={actionLoadingId === rejetTarget?.id} onClick={confirmerRejet}>
+            <Bouton variante="contour" className="flex-1" onClick={fermerRejet}>Annuler</Bouton>
+            <Bouton variante="danger" className="flex-1" chargement={actionLoadingId === rejetTarget?.id} onClick={confirmerRejet}>
               Confirmer le rejet
             </Bouton>
           </>
         }>
-        <div className="tw-flex tw-flex-col tw-gap-3">
+        <div className="flex flex-column gap-3">
           <Champ etiquette="Motif du rejet *">
-            <textarea value={motifRejet} onChange={e => setMotifRejet(e.target.value)} rows={3} className={CLASSE_INPUT}
-              placeholder="Expliquez pourquoi cette demande est rejetée…" />
+            <InputTextarea value={motifRejet} onChange={e => setMotifRejet(e.target.value)} rows={3} className="w-full"
+              placeholder="Expliquez pourquoi cette demande est rejetée…" autoFocus />
           </Champ>
           {err && <Alerte>{err}</Alerte>}
         </div>

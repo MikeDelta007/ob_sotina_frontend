@@ -21,7 +21,8 @@ const ROLES_DISPONIBLES = [
 export default function MotifsTab() {
   const { motifsAdmin, fetchMotifsAdmin, creerMotif, modifierMotif, supprimerMotif } = useTicketRestaurantStore()
   return (
-    <MotifsAdmin motifs={motifsAdmin} fetchMotifs={fetchMotifsAdmin}
+    <MotifsAdmin titre="Motifs — Tickets restaurant" sousTitre="Liste des motifs proposés à la création d'une demande de tickets restaurant."
+      motifs={motifsAdmin} fetchMotifs={fetchMotifsAdmin}
       onCreer={creerMotif} onModifier={modifierMotif} onSupprimer={supprimerMotif}
       rolesDisponibles={ROLES_DISPONIBLES} />
   )

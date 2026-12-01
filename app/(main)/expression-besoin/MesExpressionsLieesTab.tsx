@@ -8,6 +8,7 @@ import { Tag } from 'primereact/tag'
 import { useExpressionBesoinStore } from './useExpressionBesoinStore'
 import EtapesColonne from './EtapesColonne'
 import { fmt, designationEb, type ExpressionBesoin, type StatutEB } from './types'
+import { TableToolbar } from '../components/ui/PageShell'
 
 const FILES_ORIGIN = (axiosInstance.defaults.baseURL ?? '').replace(/\/?api\/v1\/?$/, '')
 
@@ -48,27 +49,22 @@ export default function MesExpressionsLieesTab() {
         {lieesAMoi.length} expression(s) de besoin vous concernant
       </p>
 
-      <DataTable value={lieesAMoi} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        loading={loading} emptyMessage="Aucune expression de besoin ne vous concerne pour le moment" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['motifLibelle', 'creeParNom', 'creePar', 'motifRejet', 'statut']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Date" body={dateBody} />
-        <Column header="Désignation" body={designationEb} />
-        <Column header="Description" body={(eb: ExpressionBesoin) => eb.description || '—'} />
-        <Column header="Montant initial" body={(eb: ExpressionBesoin) => fmt(eb.montantInitial)} align="right" alignHeader="right" />
-        <Column header="Demandé par" body={(eb: ExpressionBesoin) => eb.creeParNom || eb.creePar} />
-        <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
-        <Column header="Montant réel" body={(eb: ExpressionBesoin) => eb.montantReel ? fmt(eb.montantReel) : '—'} align="right" alignHeader="right" />
-        <Column header="Étapes" body={(eb: ExpressionBesoin) => <EtapesColonne eb={eb} />} />
-        <Column header="Pièce jointe" body={pieceBody} align="center" alignHeader="center" />
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={lieesAMoi} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          loading={loading} emptyMessage="Aucune expression de besoin ne vous concerne pour le moment" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['motifLibelle', 'creeParNom', 'creePar', 'motifRejet', 'statut']}
+          header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+          <Column header="Date" body={dateBody} />
+          <Column header="Désignation" body={designationEb} />
+          <Column header="Description" body={(eb: ExpressionBesoin) => eb.description || '—'} />
+          <Column header="Montant initial" body={(eb: ExpressionBesoin) => fmt(eb.montantInitial)} align="right" alignHeader="right" />
+          <Column header="Demandé par" body={(eb: ExpressionBesoin) => eb.creeParNom || eb.creePar} />
+          <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
+          <Column header="Montant réel" body={(eb: ExpressionBesoin) => eb.montantReel ? fmt(eb.montantReel) : '—'} align="right" alignHeader="right" />
+          <Column header="Étapes" body={(eb: ExpressionBesoin) => <EtapesColonne eb={eb} />} />
+          <Column header="Pièce jointe" body={pieceBody} align="center" alignHeader="center" />
+        </DataTable>
+      </div>
     </div>
   )
 }

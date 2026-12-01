@@ -1,6 +1,8 @@
 import { Metadata } from 'next';
 import Layout from '../../layout/layout';
 import { addLocale, locale } from 'primereact/api';
+// Design commun des pages (bandeau, barres d'outils, statuts...) -- confiné sous .etp-root.
+import './components/ui/ui.css';
 
 interface MainLayoutProps {
     children: React.ReactNode;

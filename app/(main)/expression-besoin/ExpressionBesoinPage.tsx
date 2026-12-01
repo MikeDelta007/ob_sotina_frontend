@@ -5,6 +5,7 @@ import { TabPanel, TabView } from 'primereact/tabview'
 import { UserContext } from '@/app/userContext'
 import { useNotificationCounts } from '@/layout/useNotificationCounts'
 import OngletBadge from '@/layout/OngletBadge'
+import { PageShell } from '../components/ui/PageShell'
 import MesExpressionsTab from './MesExpressionsTab'
 import MesExpressionsLieesTab from './MesExpressionsLieesTab'
 import AValiderTab from './AValiderTab'
@@ -44,14 +45,8 @@ export default function ExpressionBesoinPage() {
   ].filter((o): o is Exclude<typeof o, false> => !!o)
 
   return (
-    <div className="card">
-      <div className="mb-4">
-        <h3 className="m-0">Expressions de besoin</h3>
-        <p className="text-color-secondary mt-1 mb-0">
-          Soumission, validation et traitement des demandes avant mandatement
-        </p>
-      </div>
-
+    <PageShell icon="pi-file-edit" title="Expressions de besoin"
+      subtitle="Soumission, validation et traitement des demandes avant mandatement">
       <TabView>
         {onglets.map(o => (
           <TabPanel key={o.key} header={o.header} leftIcon={o.leftIcon}
@@ -60,6 +55,6 @@ export default function ExpressionBesoinPage() {
           </TabPanel>
         ))}
       </TabView>
-    </div>
+    </PageShell>
   )
 }

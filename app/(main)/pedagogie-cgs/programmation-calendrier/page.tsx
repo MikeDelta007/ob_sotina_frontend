@@ -8,9 +8,11 @@ import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { Toast } from 'primereact/toast';
+import { PageShell } from '../../components/ui/PageShell';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { classNames } from 'primereact/utils';
 import { ParametrageService } from '@/demo/service/ParametrageService';
+import { TableToolbar } from '../../components/ui/PageShell'
 
 interface RegleMatiereCGS {
     id?: string;
@@ -177,30 +179,25 @@ const PlanningRegleMatiere = () => {
     );
 
     return (
-        <div className="card">
+        <PageShell
+            icon="pi-calendar"
+            title="Programmation CGS"
+            subtitle="Gestion des règles matières & programmation au Concours général"
+            actions={<Button label="Nouvelle règle" icon="pi pi-plus" className="etp-hero-primary" onClick={openNew} />}
+        >
             <Toast ref={toast} />
 
-            <div className="flex justify-content-between mb-3">
-                <h3>Gestion des règles matières & Programmation au CGS</h3>
-                <Button label="Nouvelle règle" icon="pi pi-plus" onClick={openNew} />
+            <div className="etp-card">
+              <DataTable className="etp-list" value={regles} paginator rows={10} responsiveLayout="scroll"
+                  globalFilter={globalFilter} globalFilterFields={['valeur', 'level', 'date', 'heure']}
+                  header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+                  <Column field="valeur" header="Type" />
+                  <Column field="level" header="Classe" />
+                  <Column field="date" header="Date" />
+                  <Column field="heure" header="Heure" />
+                  <Column body={actionBody} header="Actions" />
+              </DataTable>
             </div>
-
-            <DataTable value={regles} paginator rows={10} responsiveLayout="scroll"
-                globalFilter={globalFilter} globalFilterFields={['valeur', 'level', 'date', 'heure']}
-                header={
-                    <div className="flex justify-content-end">
-                        <span className="p-input-icon-left">
-                            <i className="pi pi-search" />
-                            <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-                        </span>
-                    </div>
-                }>
-                <Column field="valeur" header="Type" />
-                <Column field="level" header="Classe" />
-                <Column field="date" header="Date" />
-                <Column field="heure" header="Heure" />
-                <Column body={actionBody} header="Actions" />
-            </DataTable>
 
             <Dialog
                 header="Règle matière"
@@ -280,7 +277,7 @@ const PlanningRegleMatiere = () => {
                     </div>         
                 </div>
             </Dialog>
-        </div>
+        </PageShell>
     );
 };
 

@@ -1,21 +1,27 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { saveAs } from 'file-saver'
+import { Calendar } from 'primereact/calendar'
+import { Dropdown } from 'primereact/dropdown'
+import { InputNumber } from 'primereact/inputnumber'
 import axiosInstance from '@/app/api/axiosInstance'
-import { Alerte, Badge, Bouton, Champ, Modal, Tableau, CLASSE_INPUT, type Colonne } from '../ticket-restaurant/ui'
+import { Alerte, Badge, Bouton, Champ, Modal, Tableau, type Colonne } from '../ticket-restaurant/ui'
 import { useTicketCarburantStore } from './useTicketCarburantStore'
 import { STATUT_LABEL, type StatutTC, type TicketCarburant } from './types'
 
 const COULEUR_STATUT: Record<StatutTC, 'attente' | 'succes' | 'danger'> = { EN_ATTENTE: 'attente', VALIDEE: 'succes', REJETEE: 'danger' }
 
+// Date du calendrier -> "AAAA-MM-JJ" (format attendu par l'API, sans décalage de fuseau).
+const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 export default function MesTicketsTab() {
   const { villes, villesErreur, motifs, mesTickets, loading, error, fetchVilles, fetchMotifs, fetchMesTickets, creer } = useTicketCarburantStore()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [motifId, setMotifId] = useState('')
-  const [date, setDate] = useState('')
+  const [date, setDate] = useState<Date | null>(null)
   const [villeDepartId, setVilleDepartId] = useState('')
   const [villeArriveeId, setVilleArriveeId] = useState('')
-  const [nombreTickets, setNombreTickets] = useState<number | ''>('')
+  const [nombreTickets, setNombreTickets] = useState<number | null>(null)
   const [err, setErr] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
@@ -23,14 +29,14 @@ export default function MesTicketsTab() {
   useEffect(() => { fetchVilles(); fetchMotifs(); fetchMesTickets() }, [])
 
   const openCreate = () => {
-    setMotifId(''); setDate(''); setVilleDepartId(''); setVilleArriveeId(''); setNombreTickets(''); setErr(''); setDialogOpen(true)
+    setMotifId(''); setDate(null); setVilleDepartId(''); setVilleArriveeId(''); setNombreTickets(null); setErr(''); setDialogOpen(true)
   }
 
   const formulaireValide = motifId && date && villeDepartId && villeArriveeId
-    && villeDepartId !== villeArriveeId && typeof nombreTickets === 'number' && nombreTickets > 0
+    && villeDepartId !== villeArriveeId && nombreTickets != null && nombreTickets > 0
 
   const enregistrer = async () => {
-    if (!formulaireValide) {
+    if (!formulaireValide || !date || nombreTickets == null) {
       setErr(villeDepartId && villeDepartId === villeArriveeId
         ? 'La ville de départ et la ville d\'arrivée doivent être différentes'
         : 'Remplissez tous les champs')
@@ -38,7 +44,7 @@ export default function MesTicketsTab() {
     }
     setSubmitting(true)
     try {
-      await creer({ motifId, date, villeDepartId, villeArriveeId, nombreTicketsDemande: nombreTickets as number })
+      await creer({ motifId, date: toIso(date), villeDepartId, villeArriveeId, nombreTicketsDemande: nombreTickets })
       setDialogOpen(false)
     } catch (e: any) {
       setErr(e?.response?.data?.errorMessage ?? e?.response?.data?.message ?? 'Erreur lors de l\'enregistrement')
@@ -68,7 +74,7 @@ export default function MesTicketsTab() {
     {
       titre: 'Actions', alignement: 'centre',
       rendu: t => t.statut === 'VALIDEE' && (
-        <Bouton chargement={downloadingId === t.id} onClick={() => telecharger(t)}>Télécharger le PDF</Bouton>
+        <Bouton icone="pi pi-download" chargement={downloadingId === t.id} onClick={() => telecharger(t)}>Télécharger le PDF</Bouton>
       ),
     },
   ]
@@ -76,55 +82,59 @@ export default function MesTicketsTab() {
   return (
     <div>
       <Tableau lignes={mesTickets} colonnes={colonnes} chargement={loading}
+        titre="Mes demandes" sousTitre="Demandes de carburant et leur statut" icone="pi-car"
         recherche={t => `${STATUT_LABEL[t.statut]} ${t.motifLibelle} ${t.villeDepartNom} ${t.villeArriveeNom}`}
         vide="Aucune demande de carburant"
-        entete={<Bouton onClick={openCreate}>+ Nouvelle demande</Bouton>} />
+        entete={<Bouton icone="pi pi-plus" onClick={openCreate}>Nouvelle demande</Bouton>} />
 
       <Modal ouvert={dialogOpen} titre="Nouvelle demande de carburant" onFermer={() => setDialogOpen(false)}
         pied={
           <>
-            <Bouton variante="contour" className="tw-flex-1" onClick={() => setDialogOpen(false)} disabled={submitting}>Annuler</Bouton>
-            <Bouton className="tw-flex-1" chargement={submitting} onClick={enregistrer}>Enregistrer</Bouton>
+            <Bouton variante="contour" className="flex-1" onClick={() => setDialogOpen(false)} disabled={submitting}>Annuler</Bouton>
+            <Bouton className="flex-1" chargement={submitting} onClick={enregistrer}>Enregistrer</Bouton>
           </>
         }>
-        <div className="tw-flex tw-flex-col tw-gap-4">
-          <Champ etiquette="Motif du déplacement *">
-            <select value={motifId} onChange={e => setMotifId(e.target.value)} className={CLASSE_INPUT}>
-              <option value="">Choisir…</option>
-              {motifs.map(m => <option key={m.id} value={m.id}>{m.libelle}</option>)}
-            </select>
-          </Champ>
-
-          <Champ etiquette="Date *">
-            <input type="date" value={date} onChange={e => setDate(e.target.value)} className={CLASSE_INPUT} />
-          </Champ>
-
-          <div className="tw-grid tw-grid-cols-2 tw-gap-4">
-            <Champ etiquette="Ville de départ *">
-              <select value={villeDepartId} onChange={e => setVilleDepartId(e.target.value)} className={CLASSE_INPUT}>
-                <option value="">Choisir…</option>
-                {villes.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
+        <div className="grid">
+          <div className="col-12 md:col-6">
+            <Champ etiquette="Motif du déplacement *">
+              <Dropdown value={motifId} onChange={e => setMotifId(e.value)} options={motifs}
+                optionLabel="libelle" optionValue="id" placeholder="Choisir…" className="w-full" />
             </Champ>
+          </div>
+          <div className="col-12 md:col-6">
+            <Champ etiquette="Date *">
+              <Calendar value={date} onChange={e => setDate((e.value as Date) ?? null)} dateFormat="dd/mm/yy" showIcon className="w-full" />
+            </Champ>
+          </div>
+          <div className="col-12 md:col-6">
+            <Champ etiquette="Ville de départ *">
+              <Dropdown value={villeDepartId} onChange={e => setVilleDepartId(e.value)} options={villes}
+                optionLabel="name" optionValue="id" filter placeholder="Choisir…" className="w-full" />
+            </Champ>
+          </div>
+          <div className="col-12 md:col-6">
             <Champ etiquette="Ville d'arrivée *">
-              <select value={villeArriveeId} onChange={e => setVilleArriveeId(e.target.value)} className={CLASSE_INPUT}>
-                <option value="">Choisir…</option>
-                {villes.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
+              <Dropdown value={villeArriveeId} onChange={e => setVilleArriveeId(e.value)} options={villes}
+                optionLabel="name" optionValue="id" filter placeholder="Choisir…" className="w-full" />
             </Champ>
           </div>
           {villesErreur && (
-            <span className="tw-text-xs tw-text-red-600">La liste des villes n&apos;a pas pu être chargée.</span>
+            <div className="col-12">
+              <small className="p-error">La liste des villes n&apos;a pas pu être chargée.</small>
+            </div>
           )}
+          <div className="col-12 md:col-6">
+            <Champ etiquette="Nombre de tickets demandé *">
+              <InputNumber value={nombreTickets} onValueChange={e => setNombreTickets(e.value ?? null)} min={1}
+                showButtons placeholder="0" className="w-full" inputClassName="w-full" />
+            </Champ>
+          </div>
 
-          <Champ etiquette="Nombre de tickets demandé *">
-            <input type="number" min={1} value={nombreTickets}
-              onChange={e => setNombreTickets(e.target.value === '' ? '' : Number(e.target.value))}
-              className={CLASSE_INPUT} placeholder="0" />
-          </Champ>
-
-          {err && <Alerte>{err}</Alerte>}
-          {error && !err && <Alerte>{error}</Alerte>}
+          {(err || error) && (
+            <div className="col-12">
+              {err ? <Alerte>{err}</Alerte> : <Alerte>{error}</Alerte>}
+            </div>
+          )}
         </div>
       </Modal>
     </div>

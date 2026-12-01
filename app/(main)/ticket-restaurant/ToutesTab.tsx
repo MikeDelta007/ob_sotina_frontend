@@ -38,15 +38,16 @@ export default function ToutesTab() {
     {
       titre: 'Actions', alignement: 'centre',
       rendu: t => t.statut === 'VALIDEE' && (
-        <Bouton chargement={downloadingId === t.id} onClick={() => telecharger(t)}>Télécharger le PDF</Bouton>
+        <Bouton icone="pi pi-download" chargement={downloadingId === t.id} onClick={() => telecharger(t)}>Télécharger le PDF</Bouton>
       ),
     },
   ]
 
   return (
-    <div className="tw-flex tw-flex-col tw-gap-3">
+    <div className="flex flex-column gap-3">
       {erreurTelechargement && <Alerte>Téléchargement impossible</Alerte>}
       <Tableau lignes={toutes} colonnes={colonnes} chargement={loading}
+        titre="Toutes les demandes" sousTitre="Historique de toutes les demandes de tickets restaurant" icone="pi-history"
         recherche={t => `${t.creeParNom ?? ''} ${t.creePar} ${STATUT_LABEL[t.statut]} ${t.motifRejet ?? ''} ${(t.agentNoms ?? []).join(' ')}`}
         vide="Aucune demande de tickets restaurant" />
     </div>

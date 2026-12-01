@@ -8,7 +8,7 @@ interface Props { count: number }
 export default function OngletBadge({ count }: Props) {
   if (!count) return null
   return (
-    <span className="tw-ml-2 tw-inline-flex tw-h-5 tw-min-w-[1.25rem] tw-items-center tw-justify-center tw-rounded-full tw-bg-red-600 tw-px-1 tw-text-xs tw-font-semibold tw-text-white">
+    <span className="ui-badge-count">
       {count}
     </span>
   )

@@ -32,6 +32,7 @@ import { MdLockReset } from 'react-icons/md';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { classNames } from 'primereact/utils';
 import { ProgressSpinner } from 'primereact/progressspinner';
+import { PageShell } from '../../components/ui/PageShell';
 
 const CalendarDemo = () => {
     const [is_update, setIsUpdate] = useState(false); // <== valeur persistante entre les appels
@@ -441,7 +442,6 @@ const CalendarDemo = () => {
             <div className="flex flex-column">
     
                 <div>
-                    <h3>Gestion des données sources CGS</h3>
                 </div>
     
                 <div className="flex align-items-center gap-1 flex-wrap">
@@ -662,9 +662,8 @@ const CalendarDemo = () => {
 
     return (
         <ProtectedRoute allowedRoles={['ADMIN']}>
-            <div className="grid crud-demo">
-                <div className="col-12">
-                    <div className="card">
+            <PageShell icon="pi-database" title={<>Données CGS</>} subtitle={<>Gestion des données sources du Concours général</>}>
+<div className="card">
                         <style>
                                 {`
                     .accepted-row {
@@ -791,8 +790,7 @@ const CalendarDemo = () => {
                         </Dialog>
 
                     </div>
-                </div>
-            </div>
+                </PageShell>
         </ProtectedRoute>
     );
 };

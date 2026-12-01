@@ -126,7 +126,7 @@ const AppMenuitem = (props: AppMenuItemProps) => {
     // nombre d'éléments en attente, affiché juste à côté du libellé.
     const badge =
         item.badge && item.badge > 0 ? (
-            <span className="tw-ml-2 tw-inline-flex tw-h-5 tw-min-w-[1.25rem] tw-items-center tw-justify-center tw-rounded-full tw-bg-red-600 tw-px-1 tw-text-xs tw-font-semibold tw-text-white">
+            <span className="ui-badge-count">
                 {item.badge}
             </span>
         ) : null;

@@ -21,6 +21,7 @@ import MapComponent from './map';
 import senegalGeoJSON from '../tableau-de-bord/data/senegal.json';
 import { ParametrageService } from '@/demo/service/ParametrageService';
 import { Card } from 'primereact/card';
+import { PageShell, HeroChip } from '../components/ui/PageShell';
 
 const Dashboard = () => {
     const [options, setOptions] = useState<ChartOptionsState>({});
@@ -858,7 +859,9 @@ const Dashboard = () => {
             };
 
     return (
-        <>
+        <PageShell icon="pi-chart-bar" title="Relevé statistique"
+            subtitle="Suivi des candidatures, des dossiers et des vignettes"
+            chips={prog?.edition ? <HeroChip icon="pi-calendar">Édition {prog.edition}</HeroChip> : undefined}>
 
     {user?.profil?.name === "AGENT_DE_SAISIE" && (
         <div className="grid p-fluid">
@@ -1434,9 +1437,7 @@ const Dashboard = () => {
     )}
 
 
-    </>
-
-
+    </PageShell>
     );
 };
 

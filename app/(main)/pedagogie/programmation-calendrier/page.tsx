@@ -9,12 +9,14 @@ import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { Toast } from 'primereact/toast';
+import { PageShell } from '../../components/ui/PageShell';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { classNames } from 'primereact/utils';
 import { ParametrageService } from '@/demo/service/ParametrageService';
 import { MultiSelect } from 'primereact/multiselect';
 import { UserContext } from '@/app/userContext';
 import ProtectedRoute from '@/layout/ProtectedRoute';
+import { TableToolbar } from '../../components/ui/PageShell'
 
 interface RegleMatiere {
     id?: string;
@@ -245,32 +247,27 @@ const PlanningRegleMatiere = () => {
     if (loading) return <ProgressSpinner />;
 
     return (
-        <div className="card">
+        <PageShell
+            icon="pi-calendar"
+            title="Programmation BAC"
+            subtitle={lectureSeule ? 'Règles matières & programmation du calendrier au BAC (lecture seule)' : 'Gestion des règles matières & programmation du calendrier au BAC'}
+            actions={!lectureSeule ? <Button label="Nouvelle règle" icon="pi pi-plus" className="etp-hero-primary" onClick={openNew} /> : undefined}
+        >
             <Toast ref={toast} />
 
-            <div className="flex justify-content-between mb-3">
-                <h3>{lectureSeule ? 'Règles matières & Programmation du calendrier au BAC (lecture seule)' : 'Gestion des règles matières & Programmation du calendrier au BAC'}</h3>
-                {!lectureSeule && <Button label="Nouvelle règle" icon="pi pi-plus" onClick={openNew} />}
+            <div className="etp-card">
+              <DataTable className="etp-list" value={regles} paginator rows={10} responsiveLayout="scroll"
+                  globalFilter={globalFilter} globalFilterFields={['code', 'type', 'date1', 'heure1', 'date2', 'heure2']}
+                  header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+                  <Column field="code" header="Code" />
+                  <Column field="type" header="Type" />
+                  <Column field="date1" header="Date 1" />
+                  <Column field="heure1" header="Heure 1" />
+                  <Column field="date2" header="Date 2" />
+                  <Column field="heure2" header="Heure 2" />
+                  <Column body={actionBody} header="Actions" />
+              </DataTable>
             </div>
-
-            <DataTable value={regles} paginator rows={10} responsiveLayout="scroll"
-                globalFilter={globalFilter} globalFilterFields={['code', 'type', 'date1', 'heure1', 'date2', 'heure2']}
-                header={
-                    <div className="flex justify-content-end">
-                        <span className="p-input-icon-left">
-                            <i className="pi pi-search" />
-                            <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-                        </span>
-                    </div>
-                }>
-                <Column field="code" header="Code" />
-                <Column field="type" header="Type" />
-                <Column field="date1" header="Date 1" />
-                <Column field="heure1" header="Heure 1" />
-                <Column field="date2" header="Date 2" />
-                <Column field="heure2" header="Heure 2" />
-                <Column body={actionBody} header="Actions" />
-            </DataTable>
 
             <Dialog
                 header={lectureSeule ? 'Règle matière (lecture seule)' : 'Règle matière'}
@@ -455,7 +452,7 @@ const PlanningRegleMatiere = () => {
                   
                 </div>
             </Dialog>
-        </div>
+        </PageShell>
     );
 };
 

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Button } from 'primereact/button'
 import { Checkbox } from 'primereact/checkbox'
+import { InputSwitch } from 'primereact/inputswitch'
 import { Column } from 'primereact/column'
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'
 import { DataTable } from 'primereact/datatable'
@@ -11,10 +12,16 @@ import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
 import { useCaisseStore } from './useCaisseStore'
 import type { Motif } from './types'
+import { PageShell, StatusBadge, TableToolbar } from '../components/ui/PageShell'
+import BasculeConfirmee from '../components/ui/BasculeConfirmee'
 
-interface Props { lectureSeule?: boolean }
+interface Props {
+  lectureSeule?: boolean
+  /** Page autonome (menu Motifs) : bandeau PageShell avec le bouton "Nouveau motif". */
+  pleinePage?: boolean
+}
 
-export default function MotifsTab({ lectureSeule = false }: Props) {
+export default function MotifsTab({ lectureSeule = false, pleinePage = false }: Props) {
   const { allMotifs, motifLoading, createMotif, updateMotif, deleteMotif } = useCaisseStore()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Motif | null>(null)
@@ -55,51 +62,54 @@ export default function MotifsTab({ lectureSeule = false }: Props) {
     })
   }
 
-  const actifBody = (m: Motif) => (
-    <Tag severity={m.actif ? 'success' : 'secondary'} value={m.actif ? 'Actif' : 'Inactif'} />
-  )
+  // En lecture seule : simple pastille ; sinon interrupteur avec confirmation.
+  const actifBody = (m: Motif) => lectureSeule
+    ? <StatusBadge tone={m.actif ? 'ok' : 'neutral'} icon={m.actif ? 'pi-check-circle' : 'pi-minus-circle'}>{m.actif ? 'Actif' : 'Inactif'}</StatusBadge>
+    : <BasculeConfirmee value={m.actif} libelle={`le motif « ${m.libelle} »`}
+        onChange={actif => updateMotif(m.id, { libelle: m.libelle, actif, requiertSatisfaction: m.requiertSatisfaction })} />
 
-  const satisfactionBody = (m: Motif) => (
-    m.requiertSatisfaction
-      ? <Tag severity="warning" icon="pi pi-check-circle" value="Oui" />
-      : <span className="text-color-secondary">—</span>
-  )
+  const satisfactionBody = (m: Motif) => lectureSeule
+    ? (m.requiertSatisfaction
+      ? <StatusBadge tone="warn" icon="pi-check-circle">Oui</StatusBadge>
+      : <span className="text-color-secondary">—</span>)
+    : <BasculeConfirmee value={m.requiertSatisfaction} ouiLabel="Oui" nonLabel="Non" width={80}
+        verbeOui="Exiger la confirmation de satisfaction pour" verbeNon="Ne plus exiger la confirmation de satisfaction pour"
+        libelle={`le motif « ${m.libelle} »`}
+        onChange={requiertSatisfaction => updateMotif(m.id, { libelle: m.libelle, actif: m.actif, requiertSatisfaction })} />
 
   const actionsBody = (m: Motif) => (
     <div className="flex gap-2 justify-content-center">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(m)} />
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(m)} />
       {m.actif && (
-        <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(m)} />
+        <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(m)} />
       )}
     </div>
   )
 
-  return (
-    <div>
+  const boutonNouveau = !lectureSeule
+    ? <Button label="Nouveau motif" icon="pi pi-plus" className={pleinePage ? 'etp-hero-primary' : undefined} onClick={openCreate} />
+    : undefined
+
+  const contenu = (
+    <>
       <ConfirmDialog />
 
-      {!lectureSeule && (
-        <div className="flex justify-content-end mb-3">
-          <Button label="Nouveau motif" icon="pi pi-plus" onClick={openCreate} />
-        </div>
-      )}
-
-      <DataTable value={allMotifs} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucun motif enregistré" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['libelle']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Libellé" field="libelle" />
-        <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
-        <Column header="Satisfaction requise" body={satisfactionBody} align="center" alignHeader="center" />
-        {!lectureSeule && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={allMotifs} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucun motif enregistré" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['libelle']}
+          header={
+            <TableToolbar icon="pi-list" title="Liste des motifs" subtitle="Motifs proposés à la création d'une demande"
+              search={globalFilter} onSearch={setGlobalFilter}>
+              {!pleinePage && boutonNouveau}
+            </TableToolbar>
+          }>
+          <Column header="Libellé" field="libelle" />
+          <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
+          <Column header="Satisfaction requise" body={satisfactionBody} align="center" alignHeader="center" />
+          {!lectureSeule && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
+        </DataTable>
+      </div>
 
       <Dialog header={editing ? 'Modifier le motif' : 'Nouveau motif'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '25rem' }} draggable={false}
@@ -123,16 +133,22 @@ export default function MotifsTab({ lectureSeule = false }: Props) {
             </label>
           </div>
           {editing && (
-            <div>
-              <label className="block text-sm font-medium mb-1">Statut</label>
-              <Button label={actif ? 'Actif' : 'Inactif'} icon={actif ? 'pi pi-check' : 'pi pi-times'}
-                severity={actif ? 'success' : 'secondary'} outlined size="small"
-                onClick={() => setActif(!actif)} />
+            <div className="flex align-items-center gap-2">
+              <InputSwitch inputId="actifMotifEb" checked={actif} onChange={e => setActif(!!e.value)} />
+              <label htmlFor="actifMotifEb" className="text-sm">Actif</label>
             </div>
           )}
           {err && <Message severity="error" text={err} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </>
   )
+
+  return pleinePage ? (
+    <PageShell icon="pi-list" title="Motifs — Expression de besoin"
+      subtitle={<>Motifs proposés à la création d&apos;une expression de besoin et d&apos;un mandatement</>}
+      actions={boutonNouveau}>
+      {contenu}
+    </PageShell>
+  ) : <div>{contenu}</div>
 }

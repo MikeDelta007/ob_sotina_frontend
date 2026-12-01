@@ -33,6 +33,8 @@ import { MdLockReset } from 'react-icons/md';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { classNames } from 'primereact/utils';
 import { ProgressSpinner } from 'primereact/progressspinner';
+import { PageShell } from '../../components/ui/PageShell';
+import BasculeConfirmee from '../../components/ui/BasculeConfirmee';
 
 // Rôles supplémentaires possibles, en plus du rôle principal du compte
 const DROITS_SUPPLEMENTAIRES = [
@@ -614,22 +616,25 @@ const CalendarDemo = () => {
                     />
                     )}
 
-                    {!(rowData.profil.name === "ADMIN") && (
-                    <Button
-                                icon="pi pi-eject"
-                                tooltip="Activé ou Désactivé le compte"
-                                tooltipOptions={{ position: 'bottom' }}
-                                rounded
-                                severity="danger"
-                                onClick={() => editProduct4(rowData)}
-                    />
-                    )}
-
                     {/* <Button icon="pi pi-trash" rounded severity="warning" onClick={() => confirmDeleteProduct(rowData)} /> */}
                 </div>
             </>
         );
     };
+
+    const etatCompteTemplate = (rowData) => (
+        <BasculeConfirmee value={!!rowData.state_account} disabled={rowData.profil?.name === 'ADMIN'}
+            libelle={`le compte « ${rowData.login} »`}
+            onChange={async () => {
+                try {
+                    const actif = await ParametrageService.desactiveUser(rowData.id, true);
+                    toast.current?.show({ severity: actif ? 'success' : 'warn', summary: 'Office du Bac', detail: actif ? 'Compte réactivé avec succès' : 'Compte désactivé avec succès', life: 4000 });
+                } catch {
+                    toast.current?.show({ severity: 'error', summary: 'Office du Bac', detail: 'Erreur lors du changement de statut du compte', life: 4000 });
+                }
+                await loadData();
+            }} />
+    );
 
     const statutCompteTemplate = (rowData) => {
     const colorClass = rowData.first_connexion ? "bg-red-500" : "bg-green-500";
@@ -646,8 +651,7 @@ const CalendarDemo = () => {
 
 
     const header = (
-        <div className="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-            <h5 className="m-0">Gestion des accés à la plateforme PortailBAC</h5>
+        <div className="flex flex-column md:flex-row md:justify-content-end md:align-items-center">
             <span className="block mt-2 md:mt-0 p-input-icon-left">
                 <i className="pi pi-search" />
                 <InputText type="search" onChange={(e) => setGlobalFilter((e.target as HTMLInputElement).value)} placeholder="Recherche..." />
@@ -657,41 +661,41 @@ const CalendarDemo = () => {
 
     const productDialogFooter = (
         <>
-            <Button label="Valider" icon="pi pi-check" text onClick={saveProduct} />
-            <Button label="Fermer" icon="pi pi-times" text onClick={hideDialog} />
+            <Button label="Valider" icon="pi pi-check" onClick={saveProduct} />
+            <Button label="Fermer" icon="pi pi-times" outlined onClick={hideDialog} />
         </>
     );
     const deleteProductDialogFooter = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={() => deleteProduct(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={() => deleteProduct(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog} />
         </>
     );
 
     const createBatchDialogFooter = (
         <>
-            <Button label="OK" icon="pi pi-times" text onClick={hideBatchCreatedDialog} />
+            <Button label="OK" icon="pi pi-check" onClick={hideBatchCreatedDialog} />
         </>
     );
 
     const deleteProductDialogFooter_ = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={() => deleteUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog_} />
+            <Button label="Oui" icon="pi pi-check" onClick={() => deleteUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog_} />
         </>
     );
 
     const deleteProductDialogFooter__ = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={() => desactiveUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog__} />
+            <Button label="Oui" icon="pi pi-check" onClick={() => desactiveUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog__} />
         </>
     );
 
     const deleteProductsDialogFooter = (
         <>
-            <Button label="No" icon="pi pi-times" text onClick={hideDeleteProductsDialog} />
-            <Button label="Yes" icon="pi pi-check" text onClick={deleteSelectedProducts} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductsDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={deleteSelectedProducts} />
         </>
     );
 
@@ -918,9 +922,8 @@ const CalendarDemo = () => {
 
     return (
         <ProtectedRoute allowedRoles={['ADMIN']}>
-            <div className="grid crud-demo">
-                <div className="col-12">
-                    <div className="card">
+            <PageShell icon="pi-users" title={<>Accès</>} subtitle={<>Gestion des accès à la plateforme PortailBAC</>}>
+<div className="card">
                         <style>
                                 {`
                     .accepted-row {
@@ -959,10 +962,11 @@ const CalendarDemo = () => {
                                                     return '';
                                                 }}
                                             >
-                                                <Column field="statut" header="Statut" body={statutCompteTemplate} headerStyle={{ minWidth: '2rem' }}></Column>
+                                                <Column field="statut" header="Connexion" body={statutCompteTemplate} headerStyle={{ minWidth: '2rem' }}></Column>
                                                 <Column field="login" header="Username" body={codeBodyTemplate} headerStyle={{ minWidth: '5rem' }}></Column>
                                                 <Column field="profil" header="Profil" sortable body={date1BodyTemplate} headerStyle={{ minWidth: '5rem' }}></Column>
                                                 <Column field="etablissement" header="Etablissement" sortable body={date2BodyTemplate} headerStyle={{ minWidth: '25rem' }}></Column>
+                                                <Column field="state_account" header="Compte" body={etatCompteTemplate} align="center" alignHeader="center"></Column>
                                                 <Column body={actionBodyTemplate} headerStyle={{ minWidth: '10rem' }}></Column>
                                             </DataTable>
                                        </TabPanel>
@@ -1360,8 +1364,7 @@ const CalendarDemo = () => {
                         </Dialog>
 
                     </div>
-                </div>
-            </div>
+                </PageShell>
         </ProtectedRoute>
     );
 };

@@ -1,0 +1,1211 @@
+/* =====================================================================
+   Design commun des pages (repris du portail Acteur) : bandeau de page,
+   cartes, indicateurs, barres d'outils, tableaux, pagination, statuts.
+   Chargé une fois par app/(main)/layout.tsx ; composants React associés
+   dans ./PageShell.tsx. Tout est confiné sous .etp-root (sauf .ui-search /
+   .ui-toolbar) : ce CSS ne redéfinit aucune classe globale.
+   ===================================================================== */
+.etp-root {
+    --etp-primary: #1976d2;
+    --etp-primary-strong: #1565c0;
+    --etp-primary-soft: #e3f2fd;
+    --etp-text: #0f172a;
+    --etp-text-soft: #64748b;
+    --etp-border: #e5e7eb;
+    --etp-radius: 14px;
+    --etp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.05);
+    padding: 0.75rem 1rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* En-tête de page */
+.etp-root .etp-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+.etp-root .etp-page-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+.etp-root .etp-page-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: #e3f2fd;
+    color: #1976d2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+.etp-root .etp-page-title h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+.etp-root .etp-page-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+.etp-root .etp-page-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.etp-root .etp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    color: #374151;
+    background: #f3f4f6;
+}
+
+/* Titre de section */
+.etp-root .etp-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0 -0.25rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1976d2;
+}
+.etp-root .etp-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e5e7eb;
+}
+
+/* Indicateurs (KPI) — couleur d'accent par carte via --kpi */
+.etp-root .etp-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+}
+.etp-root .etp-kpi {
+    --kpi: #2196f3;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+.etp-root .etp-kpi::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--kpi);
+}
+.etp-root .etp-kpi-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #f1f5f9; /* repli si color-mix n'est pas pris en charge */
+    background: color-mix(in srgb, var(--kpi) 14%, #fff);
+    color: var(--kpi);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+.etp-root .etp-kpi-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.etp-root .etp-kpi-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #1f2937;
+}
+.etp-root .etp-kpi-label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #374151;
+}
+.etp-root .etp-kpi-hint {
+    font-size: 0.72rem;
+    color: #6b7280;
+}
+
+/* Cartes */
+.etp-root .etp-grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
+}
+.etp-root .etp-grid-2.is-balanced {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.etp-root .etp-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.etp-root .etp-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1.1rem 0.6rem;
+}
+.etp-root .etp-card-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+.etp-root .etp-card-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+.etp-root .etp-card-body {
+    padding: 0 1.1rem 1rem;
+    flex: 1;
+    min-width: 0;
+}
+.etp-root .etp-card-body.is-flush {
+    padding: 0;
+}
+.etp-root .etp-chart {
+    position: relative;
+    height: 300px;
+}
+.etp-root .etp-chart.is-tall {
+    height: 340px;
+}
+.etp-root .etp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 180px;
+    color: #9ca3af;
+    font-size: 0.85rem;
+}
+.etp-root .etp-empty i {
+    font-size: 1.8rem;
+}
+.etp-root .etp-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.78rem;
+    color: #6b7280;
+    border-top: 1px solid #f1f5f9;
+}
+
+/* Mini-statistiques */
+.etp-root .etp-ministats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+}
+.etp-root .etp-ministat {
+    padding: 0.8rem 1rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #eef2f7;
+}
+.etp-root .etp-ministat-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+.etp-root .etp-ministat-label {
+    font-size: 0.78rem;
+    color: #6b7280;
+}
+
+/* Tableaux PrimeReact dans une carte */
+.etp-root .etp-table .p-datatable-thead > tr > th {
+    background: #f8fafc;
+    color: #4b5563;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    padding: 0.55rem 0.9rem;
+    border-width: 0 0 1px 0;
+    border-color: #e5e7eb;
+}
+.etp-root .etp-table .p-datatable-tbody > tr > td {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.84rem;
+    border-width: 0 0 1px 0;
+    border-color: #f1f5f9;
+}
+.etp-root .etp-table .p-datatable-tbody > tr:hover > td {
+    background: #f5faff;
+}
+.etp-root .etp-table .p-datatable-emptymessage > td {
+    text-align: center;
+    color: #9ca3af;
+    padding: 1.5rem !important;
+}
+.etp-root .etp-table .p-row-expanded > td {
+    background: #fafbfc;
+}
+.etp-root .etp-count {
+    display: inline-flex;
+    min-width: 1.9rem;
+    justify-content: center;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.etp-root .etp-count.is-ok {
+    background: #dcfce7;
+    color: #15803d;
+}
+.etp-root .etp-count.is-ko {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+.etp-root .etp-count.is-info {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+.etp-root .etp-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.etp-root .etp-progress .p-progressbar {
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+}
+.etp-root .etp-progress-value {
+    min-width: 44px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #374151;
+    text-align: right;
+}
+
+/* Barre d'outils d'une carte (recherche à gauche, actions à droite) */
+.etp-root .etp-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+.etp-root .etp-toolbar-left,
+.etp-root .etp-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.etp-root .etp-search input {
+    width: 300px;
+    max-width: 100%;
+}
+.etp-root .etp-selection-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.82rem;
+    color: #1976d2;
+    background: #e3f2fd;
+    border-bottom: 1px solid #bbdefb;
+}
+.etp-root .etp-chip.is-ok {
+    background: #dcfce7;
+    color: #15803d;
+}
+.etp-root .etp-chip.is-warn {
+    background: #ffedd5;
+    color: #c2410c;
+}
+/* Listes d'acteurs (en-tête bleu existant) : seules les lignes et la pagination sont restylées */
+.etp-root .etp-list .p-datatable-tbody > tr > td {
+    padding: 0.45rem 0.75rem;
+    border-width: 0 0 1px 0;
+    border-color: #f1f5f9;
+}
+.etp-root .etp-list .p-datatable-tbody > tr:hover > td {
+    background: #f5faff;
+}
+.etp-root .etp-list .p-paginator {
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    padding: 0.5rem 1rem;
+}
+.etp-root .etp-list .p-datatable-emptymessage > td {
+    text-align: center;
+    color: #9ca3af;
+    padding: 1.5rem !important;
+}
+.etp-root .etp-tag-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    background: #e3f2fd;
+    color: #1976d2;
+}
+.etp-root .etp-muted {
+    color: #d1d5db;
+}
+
+@media (max-width: 576px) {
+    .etp-root .etp-search,
+    .etp-root .etp-search input {
+        width: 100%;
+    }
+}
+
+/* Barre d'outils placée dans l'en-tête d'un DataTable */
+.etp-root .etp-list .p-datatable-header {
+    padding: 0;
+    background: #fff;
+    border: none;
+}
+.etp-root .etp-toolbar.is-in-table {
+    border-bottom: 1px solid #e5e7eb;
+}
+.etp-root .etp-list .p-datatable-footer {
+    padding: 0 1rem;
+    background: #fff;
+    border: none;
+    border-top: 1px solid #e5e7eb;
+}
+
+/* Pagination serveur (vert existant pour la page active) */
+.etp-root .etp-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+}
+.etp-root .etp-pagination-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #6b7280;
+}
+.etp-root .etp-page-size {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    font-size: 0.8rem;
+    background: #fff;
+}
+.etp-root .etp-pagination-pages {
+    display: flex;
+    gap: 0.25rem;
+}
+.etp-root .etp-page-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #374151;
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.etp-root .etp-page-btn:hover:not(:disabled) {
+    border-color: #16a34a;
+}
+.etp-root .etp-page-btn.is-active {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #fff;
+}
+.etp-root .etp-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Bandeau d'information (rappel) */
+.etp-root .etp-callout {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+.etp-root .etp-callout > i {
+    font-size: 1.2rem;
+    color: #d97706;
+}
+.etp-root .etp-callout-body {
+    flex: 1;
+    min-width: 220px;
+    font-size: 0.8rem;
+}
+.etp-root .etp-callout-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 1200px) {
+    .etp-root .etp-grid-2,
+    .etp-root .etp-grid-2.is-balanced {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 576px) {
+    .etp-root {
+        padding: 0.5rem;
+    }
+}
+
+/* ── Bandeau de page (PageShell) ───────────────────────────────────── */
+.etp-root .etp-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    padding: 1.35rem 1.6rem;
+    border-radius: 18px;
+    color: #fff;
+    background: linear-gradient(120deg, #1e88e5 0%, #1565c0 60%, #0d47a1 100%);
+    box-shadow: 0 10px 30px -12px rgba(21, 101, 192, 0.55);
+    overflow: hidden;
+}
+.etp-root .etp-hero::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -80px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
+    pointer-events: none;
+}
+.etp-root .etp-hero-main {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+}
+.etp-root .etp-hero-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+.etp-root .etp-hero-title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: #fff;
+}
+.etp-root .etp-hero-subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.82);
+}
+.etp-root .etp-hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+}
+.etp-root .etp-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+.etp-root .etp-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    position: relative;
+    z-index: 1;
+}
+/* Boutons posés sur le bandeau : translucides, ou blancs pour l'action principale. */
+.etp-root .etp-hero-actions .p-button {
+    border-radius: 10px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+}
+.etp-root .etp-hero-actions .p-button:enabled:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+}
+.etp-root .etp-hero-actions .p-button.etp-hero-primary {
+    background: #fff;
+    border-color: #fff;
+    color: var(--etp-primary-strong);
+}
+.etp-root .etp-hero-actions .p-button.etp-hero-primary:enabled:hover {
+    background: #f1f7ff;
+    color: var(--etp-primary-strong);
+}
+
+/* ── Tableaux : en-têtes de colonnes modernes (remplacent l'ancien en-tête bleu en style en ligne) ── */
+.etp-root .etp-card > .etp-list {
+    border-radius: 0 0 var(--etp-radius) var(--etp-radius);
+    overflow: hidden;
+}
+.etp-root .etp-list .p-datatable-thead > tr > th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.7rem 0.75rem;
+    border-width: 0 0 1px 0;
+    border-color: var(--etp-border);
+    /* Titres longs sur plusieurs lignes plutôt qu'une colonne étirée (voir _ui-theme.scss). */
+    white-space: normal;
+    vertical-align: bottom;
+}
+.etp-root .etp-list .p-datatable-tbody > tr > td {
+    font-size: 0.84rem;
+    color: #1f2937;
+}
+
+/* ── Titre de tableau dans la barre d'outils (TableToolbar) ── */
+.etp-root .etp-toolbar-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+.etp-root .etp-toolbar-title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--etp-primary-soft);
+    color: var(--etp-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.etp-root .etp-toolbar-title h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--etp-text);
+}
+.etp-root .etp-toolbar-title p {
+    margin: 1px 0 0;
+    font-size: 0.76rem;
+    color: var(--etp-text-soft);
+}
+.etp-root .etp-searchbox {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+.etp-root .etp-searchbox > i {
+    position: absolute;
+    left: 0.8rem;
+    color: #94a3b8;
+    pointer-events: none;
+}
+.etp-root .etp-searchbox input {
+    width: 280px;
+    max-width: 100%;
+    height: 38px;
+    padding-left: 2.3rem;
+    border-radius: 10px;
+}
+
+/* ── Onglets à compteurs (segments) ── */
+.etp-root .etp-segments {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: #f1f5f9;
+}
+.etp-root .etp-segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.9rem;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.etp-root .etp-segment:hover {
+    color: var(--etp-primary);
+}
+.etp-root .etp-segment.is-active {
+    background: #fff;
+    color: var(--etp-primary);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+.etp-root .etp-segment-count {
+    min-width: 1.5rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    background: #e2e8f0;
+    color: #334155;
+    text-align: center;
+}
+.etp-root .etp-segment.is-active .etp-segment-count {
+    background: var(--etp-primary-soft);
+    color: var(--etp-primary);
+}
+
+/* ── Pastilles de statut (StatusBadge) ── */
+.etp-root .etp-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.etp-root .etp-status.is-ok {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+}
+.etp-root .etp-status.is-ko {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+.etp-root .etp-status.is-warn {
+    background: #fff7ed;
+    color: #c2410c;
+    border-color: #fed7aa;
+}
+.etp-root .etp-status.is-info {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+}
+.etp-root .etp-status.is-neutral {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+}
+
+/* Cartes un peu plus douces (rayon/ombre communs). */
+.etp-root .etp-card {
+    border-radius: var(--etp-radius);
+    box-shadow: var(--etp-shadow);
+}
+
+@media (max-width: 640px) {
+    .etp-root .etp-hero {
+        padding: 1.1rem;
+        border-radius: 14px;
+    }
+    .etp-root .etp-hero-title {
+        font-size: 1.2rem;
+    }
+    .etp-root .etp-hero-icon {
+        width: 44px;
+        height: 44px;
+    }
+    .etp-root .etp-searchbox,
+    .etp-root .etp-searchbox input {
+        width: 100%;
+    }
+}
+
+/* ============================================================
+   Barre d'outils des listes (TableToolbar) et filtres dédiés -- version modernisée,
+   commune à toutes les pages acteur (couleurs des boutons inchangées).
+   ============================================================ */
+.etp-root .etp-toolbar.is-in-table {
+    gap: 12px 16px;
+    padding: 14px 18px;
+    background: linear-gradient(180deg, #fbfdff 0%, #ffffff 100%);
+}
+
+.etp-root .etp-toolbar-left {
+    min-width: 0;
+}
+
+.etp-root .etp-toolbar-right {
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.etp-root .etp-toolbar-title h3 {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+}
+
+.etp-root .etp-toolbar-title p {
+    font-size: 0.8rem;
+}
+
+/* Recherche : icône dans le champ, fond doux, halo bleu au focus */
+.etp-root .etp-searchbox > i {
+    left: 12px;
+    font-size: 0.9rem;
+    z-index: 1;
+    transition: color 0.15s ease;
+}
+
+.etp-root .etp-searchbox input,
+.etp-root .etp-searchbox .p-inputtext {
+    width: 260px;
+    height: 38px;
+    padding: 0 12px 0 34px !important;
+    border-radius: 10px !important;
+    border: 1px solid #dbe3ec !important;
+    background: #f8fafc !important;
+    font-size: 0.9rem;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.etp-root .etp-searchbox input:hover,
+.etp-root .etp-searchbox .p-inputtext:hover {
+    border-color: #b6c4d6 !important;
+    background: #fff !important;
+}
+
+.etp-root .etp-searchbox input:focus,
+.etp-root .etp-searchbox .p-inputtext:focus {
+    border-color: var(--etp-primary, #2196f3) !important;
+    background: #fff !important;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.14) !important;
+    outline: none;
+}
+
+.etp-root .etp-searchbox:focus-within > i {
+    color: var(--etp-primary, #2196f3);
+}
+
+/* Boutons d'action : même hauteur, même arrondi, légère élévation au survol */
+.etp-root .etp-toolbar-right > .p-button {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.etp-root .etp-toolbar-right > .p-button:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+}
+
+.etp-root .etp-toolbar-right > .p-button .p-button-icon {
+    font-size: 0.9rem;
+}
+
+/* Filtres dédiés (ToolbarFilters / FiltreChamp) */
+.etp-root .etp-filtres {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px;
+    align-items: center;
+    padding: 10px 18px 12px;
+    border-bottom: 1px solid #eef2f7;
+    background: #fbfcfe;
+}
+
+.etp-root .etp-filtre {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.etp-root .etp-filtre > i {
+    position: absolute;
+    left: 12px;
+    font-size: 0.85rem;
+    color: #94a3b8;
+    pointer-events: none;
+    transition: color 0.15s ease;
+}
+
+.etp-root .etp-filtre input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 32px !important;
+    border-radius: 9px !important;
+    border: 1px solid #dbe3ec !important;
+    background: #fff !important;
+    font-size: 0.9rem;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.etp-root .etp-filtre input:hover {
+    border-color: #b6c4d6 !important;
+}
+
+.etp-root .etp-filtre input:focus {
+    border-color: var(--etp-primary, #2196f3) !important;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.14) !important;
+    outline: none;
+}
+
+.etp-root .etp-filtre:focus-within > i,
+.etp-root .etp-filtre.is-rempli > i {
+    color: var(--etp-primary, #2196f3);
+}
+
+.etp-root .etp-filtre.is-rempli input {
+    border-color: #93c5fd !important;
+}
+
+.etp-root .etp-filtres-effacer {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px dashed #cbd5e1;
+    background: transparent;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.etp-root .etp-filtres-effacer:hover {
+    border-color: #f87171;
+    color: #b91c1c;
+    background: #fef2f2;
+}
+
+.etp-root .etp-filtres-compte {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Responsive : titre puis recherche pleine largeur, boutons répartis */
+@media (max-width: 1100px) {
+    .etp-root .etp-toolbar.is-in-table {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .etp-root .etp-toolbar-right {
+        justify-content: flex-start;
+    }
+
+    .etp-root .etp-toolbar-right > .etp-searchbox {
+        flex: 1 1 260px;
+    }
+
+    .etp-root .etp-toolbar-right > .etp-searchbox input,
+    .etp-root .etp-toolbar-right > .etp-searchbox .p-inputtext {
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .etp-root .etp-toolbar.is-in-table {
+        padding: 12px;
+    }
+
+    .etp-root .etp-toolbar-right > .etp-searchbox {
+        flex-basis: 100%;
+    }
+
+    .etp-root .etp-toolbar-right > .p-button {
+        flex: 1 1 calc(50% - 8px);
+        justify-content: center;
+    }
+
+    .etp-root .etp-filtres {
+        grid-template-columns: 1fr 1fr;
+        padding: 10px 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    .etp-root .etp-toolbar-right > .p-button {
+        flex-basis: 100%;
+    }
+
+    .etp-root .etp-filtres {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ============================================================
+   Recherche et barres d'actions des pages qui n'utilisent pas TableToolbar
+   (classes ui-search / ui-toolbar ajoutées sur ces pages) : même rendu que la barre commune.
+   Noms de classes uniques -- aucune règle générique sur .p-input-icon-left / .p-inputgroup.
+   ============================================================ */
+.ui-search {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center;
+    max-width: 100%;
+}
+
+/* Icône (directe ou dans la case d'icône d'un p-inputgroup) placée DANS le champ */
+.ui-search > i,
+.ui-search > .p-inputgroup-addon {
+    position: absolute !important;
+    left: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%);
+    margin: 0 !important;
+    z-index: 2;
+    pointer-events: none;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    transition: color 0.15s ease;
+}
+
+.ui-search > .p-inputgroup-addon {
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+.ui-search > .p-inputgroup-addon > i {
+    font-size: 0.9rem;
+    color: inherit;
+}
+
+.ui-search .p-inputtext {
+    width: 100%;
+    min-width: 220px;
+    height: 38px !important;
+    padding: 0 12px 0 34px !important;
+    border-radius: 10px !important;
+    border: 1px solid #dbe3ec !important;
+    background: #f8fafc !important;
+    font-size: 0.9rem !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-search .p-inputtext:hover {
+    border-color: #b6c4d6 !important;
+    background: #fff !important;
+}
+
+.ui-search .p-inputtext:focus {
+    border-color: #2196f3 !important;
+    background: #fff !important;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.14) !important;
+    outline: none;
+}
+
+.ui-search:focus-within > i,
+.ui-search:focus-within > .p-inputgroup-addon {
+    color: #2196f3;
+}
+
+/* Bouton d'effacement d'un p-inputgroup : petite croix dans le champ, à droite */
+.ui-search.p-inputgroup > .p-button {
+    position: absolute !important;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    border: none !important;
+    background: transparent !important;
+    color: #94a3b8 !important;
+    box-shadow: none !important;
+    z-index: 2;
+}
+
+.ui-search.p-inputgroup > .p-button:hover {
+    background: #eef2f7 !important;
+    color: #475569 !important;
+}
+
+.ui-search.p-inputgroup:has(> .p-button) .p-inputtext {
+    padding-right: 38px !important;
+}
+
+/* Boutons d'action de ces barres : même hauteur, même arrondi (couleurs inchangées) */
+.ui-toolbar {
+    gap: 8px;
+}
+
+.ui-toolbar .p-button:not(.p-button-text):not(.p-button-rounded):not(.p-button-icon-only) {
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 10px !important;
+    font-size: 0.9rem !important;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-toolbar .p-button:not(.p-button-text):not(.p-button-rounded):not(.p-button-icon-only):not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+}
+
+.ui-toolbar .p-button .p-button-icon {
+    font-size: 0.9rem;
+}
+
+/* Responsive : la recherche prend toute la largeur, les boutons se répartissent */
+@media (max-width: 900px) {
+    .ui-toolbar {
+        flex-wrap: wrap !important;
+    }
+
+    .ui-toolbar > .ui-search {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+    }
+
+    .ui-toolbar > .ui-search .p-inputtext {
+        min-width: 0;
+        width: 100% !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .ui-toolbar > .p-button:not(.p-button-text):not(.p-button-rounded):not(.p-button-icon-only) {
+        flex: 1 1 calc(50% - 8px);
+        justify-content: center;
+    }
+}
+
+/* Ligne de filtres : la recherche générale (etp-filtre--large) occupe deux colonnes. */
+.etp-root .etp-filtres .etp-filtre--large {
+    grid-column: span 2;
+}
+
+.etp-root .etp-filtres .etp-filtre--large input {
+    background: #f8fafc !important;
+}
+
+@media (max-width: 640px) {
+    .etp-root .etp-filtres .etp-filtre--large {
+        grid-column: 1 / -1;
+    }
+}
+
+
+
+/* Bandeau compact (pages établissement) : moins haut, sans sous-titre. */
+.etp-root .etp-hero.etp-hero--compact {
+    padding: 0.8rem 1.3rem;
+    border-radius: 16px;
+    gap: 0.75rem 1.25rem;
+}
+.etp-root .etp-hero--compact .etp-hero-main {
+    gap: 0.8rem;
+}
+.etp-root .etp-hero--compact .etp-hero-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+}
+.etp-root .etp-hero--compact .etp-hero-title {
+    font-size: 1.2rem;
+}
+.etp-root .etp-hero--compact .etp-hero-chips {
+    margin-top: 0.3rem;
+}
+

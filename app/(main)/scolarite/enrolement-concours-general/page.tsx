@@ -786,45 +786,45 @@ const Crud = () => {
 
     const productDialogFooter = (
         <>
-            <Button label="Valider" icon="pi pi-check" text onClick={saveProduct} />
-            <Button label="Fermer" icon="pi pi-times" text onClick={hideDialog} />
+            <Button label="Valider" icon="pi pi-check" onClick={saveProduct} />
+            <Button label="Fermer" icon="pi pi-times" outlined onClick={hideDialog} />
         </>
     );
     const deleteProductDialogFooter = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={getData} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={getData} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog} />
         </>
     );
 
     const deleteProductsDialogFooter = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts} />
         </>
     );
 
     const deleteAgeDialogFooter = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={hideAgeDialog} />
+            <Button label="Compris" icon="pi pi-check" onClick={hideAgeDialog} />
         </>
     );
 
     const deleteProductsDialogFooter2 = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts2} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts2} />
         </>
     );
 
     const deleteProductsDialogFooter3 = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts3} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts3} />
         </>
     );
 
     const deleteDialogFooter = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={deleteData} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog_} />
+            <Button label="Oui" icon="pi pi-check" onClick={deleteData} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog_} />
         </>
     );
 

@@ -14,7 +14,8 @@ import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
 import { useExpressionBesoinStore } from './useExpressionBesoinStore'
 import EtapesColonne from './EtapesColonne'
-import TwCheckbox from './TwCheckbox'
+import CaseACocher from '../components/ui/CaseACocher'
+import { TableToolbar } from '../components/ui/PageShell'
 import { fmt, designationEb, type ExpressionBesoin, type StatutEB } from './types'
 
 const STATUT_SEVERITE: Record<StatutEB, 'warning' | 'success' | 'danger' | 'info'> = {
@@ -124,29 +125,28 @@ export default function MesExpressionsTab() {
   return (
     <div>
       <ConfirmDialog />
-      <DataTable value={mesExpressions} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        loading={loading} emptyMessage="Aucune expression de besoin" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['motifLibelle', 'beneficiaireNom', 'motifRejet', 'statut']}
-        header={
-          <div className="flex justify-content-between align-items-center">
-            <Button label="Nouvelle expression de besoin" icon="pi pi-plus" onClick={openCreate} />
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Date" body={dateBody} />
-        <Column header="Désignation" body={designationEb} />
-        <Column header="Description" body={(eb: ExpressionBesoin) => eb.description || '—'} />
-        <Column header="Montant initial" body={(eb: ExpressionBesoin) => fmt(eb.montantInitial)} align="right" alignHeader="right" />
-        <Column header="Bénéficiaire" body={(eb: ExpressionBesoin) => eb.beneficiaireNom || '—'} />
-        <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
-        <Column header="Montant réel" body={(eb: ExpressionBesoin) => eb.montantReel ? fmt(eb.montantReel) : '—'} align="right" alignHeader="right" />
-        <Column header="Étapes" body={(eb: ExpressionBesoin) => <EtapesColonne eb={eb} />} />
-        <Column header="Satisfaction" body={satisfactionBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={mesExpressions} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          loading={loading} emptyMessage="Aucune expression de besoin" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['motifLibelle', 'beneficiaireNom', 'motifRejet', 'statut']}
+          header={
+            <TableToolbar icon="pi-file-edit" title="Mes expressions de besoin" subtitle="Demandes soumises et leur avancement"
+              search={globalFilter} onSearch={setGlobalFilter}>
+              <Button label="Nouvelle expression de besoin" icon="pi pi-plus" onClick={openCreate} />
+            </TableToolbar>
+          }>
+          <Column header="Date" body={dateBody} />
+          <Column header="Désignation" body={designationEb} />
+          <Column header="Description" body={(eb: ExpressionBesoin) => eb.description || '—'} />
+          <Column header="Montant initial" body={(eb: ExpressionBesoin) => fmt(eb.montantInitial)} align="right" alignHeader="right" />
+          <Column header="Bénéficiaire" body={(eb: ExpressionBesoin) => eb.beneficiaireNom || '—'} />
+          <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
+          <Column header="Montant réel" body={(eb: ExpressionBesoin) => eb.montantReel ? fmt(eb.montantReel) : '—'} align="right" alignHeader="right" />
+          <Column header="Étapes" body={(eb: ExpressionBesoin) => <EtapesColonne eb={eb} />} />
+          <Column header="Satisfaction" body={satisfactionBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
+      </div>
 
       <Dialog header={editing ? 'Modifier l\'expression de besoin' : 'Nouvelle expression de besoin'}
         visible={dialogOpen} onHide={fermer} style={{ width: '32rem' }} draggable={false}
@@ -190,8 +190,8 @@ export default function MesExpressionsTab() {
 
           <div>
             <label className="block text-sm font-medium mb-2">Bénéficiaire *</label>
-            <div className="tw-flex tw-flex-col tw-gap-2">
-              <TwCheckbox id="beneficiaireMoiMeme" checked={beneficiaireMoiMeme}
+            <div className="flex flex-column gap-2">
+              <CaseACocher id="beneficiaireMoiMeme" checked={beneficiaireMoiMeme}
                 onChange={c => { setBeneficiaireMoiMeme(c); if (c) setBeneficiaireId('') }}
                 label="Moi-même" />
               {!beneficiaireMoiMeme && (
@@ -204,7 +204,7 @@ export default function MesExpressionsTab() {
           </div>
 
           <div>
-            <TwCheckbox id="aProforma" checked={aFacturePreformat}
+            <CaseACocher id="aProforma" checked={aFacturePreformat}
               onChange={c => setAFacturePreformat(c)} label="J'ai une facture proforma" />
           </div>
 

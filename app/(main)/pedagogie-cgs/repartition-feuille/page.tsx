@@ -31,6 +31,7 @@ import { MdLockReset } from 'react-icons/md';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { classNames } from 'primereact/utils';
 import { ProgressSpinner } from 'primereact/progressspinner';
+import { PageShell } from '../../components/ui/PageShell';
 
 const CalendarDemo = () => {
     const [is_update, setIsUpdate] = useState(false); // <== valeur persistante entre les appels
@@ -541,7 +542,6 @@ const CalendarDemo = () => {
             <div className="flex flex-column">
     
                 <div>
-                    <h3>Gestion de la répartition des feuilles de composition</h3>
                 </div>
     
                 <div className="flex align-items-center gap-1 flex-wrap">
@@ -850,41 +850,41 @@ const CalendarDemo = () => {
 
     const productDialogFooter = (
         <>
-            <Button label="Valider" icon="pi pi-check" text onClick={saveProduct} />
-            <Button label="Fermer" icon="pi pi-times" text onClick={hideDialog} />
+            <Button label="Valider" icon="pi pi-check" onClick={saveProduct} />
+            <Button label="Fermer" icon="pi pi-times" outlined onClick={hideDialog} />
         </>
     );
     const deleteProductDialogFooter = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={() => deleteProduct(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={() => deleteProduct(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog} />
         </>
     );
 
     const createBatchDialogFooter = (
         <>
-            <Button label="OK" icon="pi pi-times" text onClick={hideBatchCreatedDialog} />
+            <Button label="OK" icon="pi pi-check" onClick={hideBatchCreatedDialog} />
         </>
     );
 
     const deleteProductDialogFooter_ = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={() => deleteUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog_} />
+            <Button label="Oui" icon="pi pi-check" onClick={() => deleteUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog_} />
         </>
     );
 
     const deleteProductDialogFooter__ = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={() => desactiveUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog__} />
+            <Button label="Oui" icon="pi pi-check" onClick={() => desactiveUser(formik.values, { setSubmitting: formik.setSubmitting, resetForm: formik.resetForm })} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog__} />
         </>
     );
 
     const deleteProductsDialogFooter = (
         <>
-            <Button label="No" icon="pi pi-times" text onClick={hideDeleteProductsDialog} />
-            <Button label="Yes" icon="pi pi-check" text onClick={deleteSelectedProducts} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductsDialog} />
+            <Button label="Oui" icon="pi pi-check" onClick={deleteSelectedProducts} />
         </>
     );
 
@@ -1115,9 +1115,8 @@ const CalendarDemo = () => {
 
     return (
         <ProtectedRoute allowedRoles={['ADMIN', 'PLANIFICATION']}>
-            <div className="grid crud-demo">
-                <div className="col-12">
-                    <div className="card">
+            <PageShell icon="pi-copy" title={<>Répartition des feuilles — CGS</>} subtitle={<>Gestion de la répartition des feuilles de composition</>}>
+<div className="card">
                         <style>
                                 {`
                     .accepted-row {
@@ -1592,8 +1591,7 @@ const CalendarDemo = () => {
                         </Dialog>
 
                     </div>
-                </div>
-            </div>
+                </PageShell>
         </ProtectedRoute>
     );
 };

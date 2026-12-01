@@ -16,7 +16,7 @@ export const LayoutProvider = (props: ChildContainerProps) => {
         menuTheme: 'blue',
         colorScheme: 'light',
         theme: 'blue',
-        scale: 12
+        scale: 15
     });
 
     const [layoutState, setLayoutState] = useState({

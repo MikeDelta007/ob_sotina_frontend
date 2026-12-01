@@ -14,6 +14,7 @@ import { useExpressionBesoinStore } from './useExpressionBesoinStore'
 import { refreshNotificationCounts } from '@/layout/useNotificationCounts'
 import EtapesColonne from './EtapesColonne'
 import { fmt, designationEb, montantClassName, type ExpressionBesoin } from './types'
+import { TableToolbar } from '../components/ui/PageShell'
 
 const FILES_ORIGIN = (axiosInstance.defaults.baseURL ?? '').replace(/\/?api\/v1\/?$/, '')
 
@@ -95,29 +96,24 @@ export default function AValiderTab() {
         {aValider.length} expression(s) en attente de validation
       </p>
 
-      <DataTable value={aValider} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucune expression de besoin en attente" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['motifLibelle', 'beneficiaireNom', 'creeParNom', 'creePar']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Date" body={dateBody} />
-        <Column header="Désignation" body={designationEb} />
-        <Column header="Description" body={(eb: ExpressionBesoin) => eb.description || '—'} />
-        <Column header="Montant initial"
-          body={(eb: ExpressionBesoin) => <span className={montantClassName(eb.montantInitial)}>{fmt(eb.montantInitial)}</span>}
-          align="right" alignHeader="right" />
-        <Column header="Bénéficiaire" body={(eb: ExpressionBesoin) => eb.beneficiaireNom || '—'} />
-        <Column header="Demandeur" body={(eb: ExpressionBesoin) => eb.creeParNom || eb.creePar} />
-        <Column header="Pièce jointe" body={pieceBody} align="center" alignHeader="center" />
-        <Column header="Étapes" body={(eb: ExpressionBesoin) => <EtapesColonne eb={eb} />} />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={aValider} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucune expression de besoin en attente" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['motifLibelle', 'beneficiaireNom', 'creeParNom', 'creePar']}
+          header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+          <Column header="Date" body={dateBody} />
+          <Column header="Désignation" body={designationEb} />
+          <Column header="Description" body={(eb: ExpressionBesoin) => eb.description || '—'} />
+          <Column header="Montant initial"
+            body={(eb: ExpressionBesoin) => <span className={montantClassName(eb.montantInitial)}>{fmt(eb.montantInitial)}</span>}
+            align="right" alignHeader="right" />
+          <Column header="Bénéficiaire" body={(eb: ExpressionBesoin) => eb.beneficiaireNom || '—'} />
+          <Column header="Demandeur" body={(eb: ExpressionBesoin) => eb.creeParNom || eb.creePar} />
+          <Column header="Pièce jointe" body={pieceBody} align="center" alignHeader="center" />
+          <Column header="Étapes" body={(eb: ExpressionBesoin) => <EtapesColonne eb={eb} />} />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
+      </div>
 
       <Dialog header="Rejeter l'expression de besoin" visible={!!rejetTarget} onHide={fermerRejet}
         style={{ width: '28rem' }} draggable={false}

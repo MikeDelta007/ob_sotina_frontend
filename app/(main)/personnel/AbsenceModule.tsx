@@ -3,6 +3,9 @@ import { aUnDesRoles } from '@/app/rolesUtilisateur'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { saveAs } from 'file-saver'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, TableToolbar } from '../components/ui/PageShell'
+import CaseACocher from '../components/ui/CaseACocher'
+import EtapesValidation, { type EtapeValidation } from '../components/ui/EtapesValidation'
 import { UserContext } from '@/app/userContext'
 import axiosInstance from '@/app/api/axiosInstance'
 import { TabPanel, TabView } from 'primereact/tabview'
@@ -33,30 +36,31 @@ const statutSeverity: Record<StatutAbsence, 'warning' | 'success' | 'danger' | '
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-// Détail complet de la chaîne de validation, affiché directement dans les listes (pas
-// seulement dans un dialogue) : qui a validé ou rejeté à chaque étape, et pourquoi en cas de
-// rejet — visible par toutes les parties concernées (agent, chef, CSA, directeur). Un rejet du
-// chef ou du CSA n'arrête pas la chaîne — il reste visible ici comme avis, la décision finale
-// appartient au Directeur.
-const etapeLigne = (label: string, valide?: boolean, rejete?: boolean, par?: string, motif?: string) => {
-  if (!valide && !rejete) return null
-  return (
-    <div key={label} className="text-xs">
-      <span className="font-medium">{label}</span> : {valide
-        ? <span className="text-green-600 font-medium">Validé</span>
-        : <span className="text-red-600 font-medium">Rejeté</span>}
-      {par ? ` (${par})` : ''}
-      {rejete && motif && <div className="text-red-500">Motif : {motif}</div>}
-    </div>
-  )
+// Chaîne de validation affichée directement dans les listes (pastilles compactes communes,
+// comme pour les expressions de besoin) : qui a validé ou rejeté à chaque étape, et pourquoi
+// en cas de rejet — visible par toutes les parties concernées (agent, chef, CSA, directeur).
+// Un rejet du chef ou du CSA n'arrête pas la chaîne — il reste visible ici comme avis, la
+// décision finale appartient au Directeur. L'étape en cours apparaît « En attente » (orange).
+const etape = (role: string, valide: boolean | undefined, rejete: boolean | undefined, enCours: boolean,
+  nom?: string, date?: string, motif?: string): EtapeValidation | null => {
+  if (valide) return { role, nom, date, statut: 'valide' }
+  if (rejete) return { role, nom, date, statut: 'rejete', motif }
+  if (enCours) return { role, statut: 'attente' }
+  return null
 }
-const etapesBody = (d: DemandeAbsence) => (
-  <div className="flex flex-column gap-1">
-    {etapeLigne('Chef', d.validationChef, d.rejetChef, d.validateurChefNom ?? d.validateurChef, d.motifRejetChef)}
-    {etapeLigne('CSA', d.validationCsa, d.rejetCsa, d.validateurCsaNom ?? d.validateurCsa, d.motifRejetCsa)}
-    {etapeLigne('Directeur', d.validationDirecteur, !d.validationDirecteur && d.statut === 'REJETEE', d.validateurDirecteurNom ?? d.rejeteParNom ?? d.validateurDirecteur ?? d.rejetePar, d.motifRejet)}
-  </div>
-)
+const etapesBody = (d: DemandeAbsence) => {
+  const rejetDirecteur = !d.validationDirecteur && d.statut === 'REJETEE'
+  const etapes = [
+    etape('Chef', d.validationChef, d.rejetChef, d.statut === 'EN_ATTENTE_CHEF',
+      d.validateurChefNom ?? d.validateurChef, d.dateTraitementChef, d.motifRejetChef),
+    etape('CSA', d.validationCsa, d.rejetCsa, d.statut === 'EN_ATTENTE_CSA',
+      d.validateurCsaNom ?? d.validateurCsa, d.dateTraitementCsa, d.motifRejetCsa),
+    etape('Directeur', d.validationDirecteur, rejetDirecteur, d.statut === 'EN_ATTENTE_DIRECTEUR',
+      d.validationDirecteur ? (d.validateurDirecteurNom ?? d.validateurDirecteur) : (d.rejeteParNom ?? d.rejetePar),
+      d.validationDirecteur ? d.dateValidationDirecteur : d.dateRejet, d.motifRejet),
+  ].filter((e): e is EtapeValidation => !!e)
+  return <EtapesValidation etapes={etapes} />
+}
 
 function MesDemandesTab({ type }: { type: TypeAbsence }) {
   const toast = useRef<Toast>(null)
@@ -158,31 +162,26 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
   return (
     <div>
       <Toast ref={toast} />
-      <div className="flex justify-content-between align-items-center mb-3">
-        <span className="text-color-secondary">
-          {type === 'CONGE' && soldeConges != null ? `Solde de congés restant : ${soldeConges} jour(s)` : ''}
-        </span>
-        <Button label="Nouvelle demande" icon="pi pi-plus" onClick={openCreate} />
-      </div>
 
-      <DataTable value={mesDemandes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage={type === 'CONGE' ? 'Aucune demande de congés' : "Aucune demande d'autorisation d'absence"} responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['motif', 'motifRejet', 'motifRejetChef', 'motifRejetCsa', 'statut']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Pour" field="demandeurNom" />
-        <Column header="Période" body={dateBody} />
-        <Column header="Jours" field="nombreJours" />
-        {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
-        <Column header="Statut" body={statutBody} />
-        <Column header="Étapes" body={etapesBody} />
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={mesDemandes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage={type === 'CONGE' ? 'Aucune demande de congés' : "Aucune demande d'autorisation d'absence"} responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['motif', 'motifRejet', 'motifRejetChef', 'motifRejetCsa', 'statut']}
+          header={
+            <TableToolbar icon="pi-calendar" title="Mes demandes"
+              subtitle={type === 'CONGE' && soldeConges != null ? `Solde de congés restant : ${soldeConges} jour(s)` : undefined}
+              search={globalFilter} onSearch={setGlobalFilter}>
+              <Button label="Nouvelle demande" icon="pi pi-plus" onClick={openCreate} />
+            </TableToolbar>
+          }>
+          <Column header="Pour" field="demandeurNom" />
+          <Column header="Période" body={dateBody} />
+          <Column header="Jours" field="nombreJours" />
+          {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
+          <Column header="Statut" body={statutBody} />
+          <Column header="Étapes" body={etapesBody} />
+        </DataTable>
+      </div>
 
       <Dialog header={type === 'CONGE' ? 'Nouvelle demande de congés' : "Nouvelle demande d'autorisation d'absence"} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '30rem' }} draggable={false}
@@ -194,21 +193,13 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
           </div>
         }>
         <div className="flex flex-column gap-3">
-          <label className="tw-flex tw-cursor-pointer tw-items-center tw-gap-2 tw-text-sm tw-text-gray-700">
-            <input type="checkbox" className="tw-h-4 tw-w-4 tw-accent-blue-600" checked={beneficiaireMoiMeme}
-              onChange={e => basculerMoiMeme(e.target.checked)} />
-            Moi-même
-          </label>
+          <CaseACocher id="absenceMoiMeme" checked={beneficiaireMoiMeme} onChange={basculerMoiMeme} label="Moi-même" />
           {!beneficiaireMoiMeme && (
             <div className="field">
               <label className="block text-sm font-medium mb-1">Pour qui ?</label>
-              <select value={beneficiaireId} onChange={e => choisirBeneficiaire(e.target.value)}
-                className="tw-w-full tw-rounded-lg tw-border tw-border-gray-300 tw-bg-white tw-px-3 tw-py-2 tw-text-sm tw-text-gray-800 focus:tw-border-blue-500 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-200">
-                <option value="">{agents.length ? 'Choisir…' : 'Aucun agent disponible'}</option>
-                {agents.map(a => (
-                  <option key={a.id} value={a.id}>{`${a.firstname ?? ''} ${a.lastname ?? ''}`.trim()}</option>
-                ))}
-              </select>
+              <Dropdown value={beneficiaireId} onChange={e => choisirBeneficiaire(e.value)} filter className="w-full"
+                options={agents.map(a => ({ label: `${a.firstname ?? ''} ${a.lastname ?? ''}`.trim(), value: a.id }))}
+                placeholder={agents.length ? 'Choisir…' : 'Aucun agent disponible'} disabled={!agents.length} />
             </div>
           )}
           {type === 'CONGE' && soldeConges != null && (
@@ -315,24 +306,19 @@ function AValiderTab({ type, pourAgentsDuChef = false }: { type: TypeAbsence; po
     <div>
       <Toast ref={toast} />
       <ConfirmDialog />
-      <DataTable value={demandes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage={pourAgentsDuChef ? "Aucune demande de vos agents" : "Aucune demande en attente de votre validation"} responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'motif', 'statut', 'motifRejetChef', 'motifRejetCsa', 'motifRejet']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Demandeur" field="demandeurNom" />
-        <Column header="Période" body={dateBody} />
-        {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
-        <Column header="Étapes" body={etapesBody} />
-        <Column header="Statut" body={statutBody} />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={demandes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage={pourAgentsDuChef ? "Aucune demande de vos agents" : "Aucune demande en attente de votre validation"} responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'motif', 'statut', 'motifRejetChef', 'motifRejetCsa', 'motifRejet']}
+          header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+          <Column header="Demandeur" field="demandeurNom" />
+          <Column header="Période" body={dateBody} />
+          {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
+          <Column header="Étapes" body={etapesBody} />
+          <Column header="Statut" body={statutBody} />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
+      </div>
 
       <Dialog header="Motif du rejet" visible={!!rejetDialogFor} onHide={() => setRejetDialogFor(null)}
         style={{ width: '28rem' }} draggable={false}
@@ -388,24 +374,19 @@ function DejaTraiteesTab({ type, peutTelecharger }: { type: TypeAbsence; peutTel
   return (
     <div>
       <Toast ref={toast} />
-      <DataTable value={demandesTraitees} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucune demande déjà traitée" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'motif', 'statut', 'motifRejetChef', 'motifRejetCsa', 'motifRejet']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Demandeur" field="demandeurNom" />
-        <Column header="Période" body={dateBody} />
-        {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
-        <Column header="Étapes" body={etapesBody} />
-        <Column header="Statut" body={statutBody} />
-        {peutTelecharger && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={demandesTraitees} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucune demande déjà traitée" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'motif', 'statut', 'motifRejetChef', 'motifRejetCsa', 'motifRejet']}
+          header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+          <Column header="Demandeur" field="demandeurNom" />
+          <Column header="Période" body={dateBody} />
+          {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
+          <Column header="Étapes" body={etapesBody} />
+          <Column header="Statut" body={statutBody} />
+          {peutTelecharger && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
+        </DataTable>
+      </div>
     </div>
   )
 }
@@ -444,26 +425,21 @@ function MesAgentsTab() {
   }
 
   return (
-    <DataTable value={agents} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-      emptyMessage="Aucun agent dans votre division" responsiveLayout="scroll"
-      globalFilter={globalFilter} globalFilterFields={['firstname', 'lastname', 'matricule', 'phone', 'fonction.libelle']}
-      header={
-        <div className="flex justify-content-end">
-          <span className="p-input-icon-left">
-            <i className="pi pi-search" />
-            <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-          </span>
-        </div>
-      }>
-      <Column header="Nom" body={nomBody} />
-      <Column header="Matricule" field="matricule" body={(a: Agent) => a.matricule || '—'} />
-      <Column header="Fonction" body={fonctionBody} />
-      <Column header="Type de personnel" body={(a: Agent) => a.typePersonnel ? fmtTypePersonnel(a.typePersonnel) : '—'} />
-      <Column header="Solde de congés" body={soldeBody} />
-      <Column header="Jours pris depuis le dernier congé" field="joursAutorisationCumules"
-        body={(a: Agent) => a.joursAutorisationCumules ?? 0} />
-      <Column header="Téléphone" field="phone" body={(a: Agent) => a.phone || '—'} />
-    </DataTable>
+    <div className="etp-card">
+      <DataTable className="etp-list" value={agents} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+        emptyMessage="Aucun agent dans votre division" responsiveLayout="scroll"
+        globalFilter={globalFilter} globalFilterFields={['firstname', 'lastname', 'matricule', 'phone', 'fonction.libelle']}
+        header={<TableToolbar search={globalFilter} onSearch={setGlobalFilter} />}>
+        <Column header="Nom" body={nomBody} />
+        <Column header="Matricule" field="matricule" body={(a: Agent) => a.matricule || '—'} />
+        <Column header="Fonction" body={fonctionBody} />
+        <Column header="Type de personnel" body={(a: Agent) => a.typePersonnel ? fmtTypePersonnel(a.typePersonnel) : '—'} />
+        <Column header="Solde de congés" body={soldeBody} />
+        <Column header="Jours pris depuis le dernier congé" field="joursAutorisationCumules"
+          body={(a: Agent) => a.joursAutorisationCumules ?? 0} />
+        <Column header="Téléphone" field="phone" body={(a: Agent) => a.phone || '—'} />
+      </DataTable>
+    </div>
   )
 }
 
@@ -485,11 +461,7 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
   const peutTelecharger = aUnDesRoles(user, ROLES_TELECHARGEMENT)
 
   return (
-    <div className="card">
-      <div className="mb-4">
-        <h3 className="m-0">{titre}</h3>
-        <p className="text-color-secondary mt-1 mb-0">{description}</p>
-      </div>
+    <PageShell icon={type === 'CONGE' ? 'pi-calendar-plus' : 'pi-calendar-times'} title={titre} subtitle={description}>
       <TabView>
         <TabPanel header="Mes demandes" leftIcon="pi pi-calendar-times mr-2">
           <MesDemandesTab type={type} />
@@ -516,7 +488,7 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
           </TabPanel>
         )}
       </TabView>
-    </div>
+    </PageShell>
   )
 }
 

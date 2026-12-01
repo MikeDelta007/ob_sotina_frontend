@@ -2,6 +2,8 @@
 import { aUnDesRoles } from '@/app/rolesUtilisateur'
 import { useContext, useEffect, useRef, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, HeroChip, TableToolbar, StatusBadge } from '../../components/ui/PageShell'
+import ListeCompacte from '../../components/ui/ListeCompacte'
 import { UserContext } from '@/app/userContext'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
@@ -120,12 +122,12 @@ function MissionsContent() {
   const dateBody = (m: OrdreMission) => (
     <span>{new Date(m.dateDebut).toLocaleDateString('fr-FR')} → {new Date(m.dateFin).toLocaleDateString('fr-FR')}</span>
   )
-  const regionsBody = (m: OrdreMission) => (m.regionNoms ?? []).join(', ')
-  const agentsBody = (m: OrdreMission) => (m.lignes ?? []).map(l => l.agentNom).filter(Boolean).join(', ')
-  const vehiculesBody = (m: OrdreMission) => (m.lignes ?? []).map(l => l.voitureImmatriculation).filter(Boolean).join(', ')
+  const regionsBody = (m: OrdreMission) => <ListeCompacte valeurs={m.regionNoms ?? []} />
+  const agentsBody = (m: OrdreMission) => <ListeCompacte valeurs={(m.lignes ?? []).map(l => l.agentNom)} />
+  const vehiculesBody = (m: OrdreMission) => <ListeCompacte valeurs={(m.lignes ?? []).map(l => l.voitureImmatriculation)} />
   const statutBody = (m: OrdreMission) => m.annule
-    ? <Tag severity="danger" value="Annulé" />
-    : <Tag severity="success" value="Actif" />
+    ? <StatusBadge tone="ko" icon="pi-times-circle">Annulé</StatusBadge>
+    : <StatusBadge tone="ok" icon="pi-check-circle">Actif</StatusBadge>
   const actionsBody = (m: OrdreMission) => !m.annule && (
     <Button label="Annuler" icon="pi pi-times" severity="danger" size="small" outlined
       loading={actionLoadingId === m.id} onClick={() => doAnnuler(m)} />
@@ -137,37 +139,32 @@ function MissionsContent() {
     !!agentId && lignes.some((l, i) => i !== index && l.agentId === agentId)
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-send"
+      title={peutGerer ? 'Ordres de mission' : 'Mes missions'}
+      subtitle={peutGerer ? 'Créez et gérez les ordres de mission des agents' : 'Consultez les ordres de mission qui vous sont assignés'}
+      chips={<HeroChip icon="pi-list">{data.length} ordre{data.length > 1 ? 's' : ''} de mission</HeroChip>}
+      actions={peutGerer ? <Button label="Créer un ordre de mission" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} /> : undefined}
+    >
       <Toast ref={toast} />
-      <div className="mb-4 flex justify-content-between align-items-start">
-        <div>
-          <h3 className="m-0">{peutGerer ? 'Ordres de mission' : 'Mes missions'}</h3>
-          <p className="text-color-secondary mt-1 mb-0">
-            {peutGerer ? 'Créez et gérez les ordres de mission des agents' : 'Consultez les ordres de mission qui vous sont assignés'}
-          </p>
-        </div>
-        {peutGerer && <Button label="Créer un ordre de mission" icon="pi pi-plus" onClick={openCreate} />}
-      </div>
 
-      <DataTable value={data} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucun ordre de mission" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['motif']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        {peutGerer && <Column header="Agents" body={agentsBody} />}
-        <Column header="Véhicules" body={vehiculesBody} />
-        <Column header="Destination" body={regionsBody} />
-        <Column header="Motif" field="motif" />
-        <Column header="Période" body={dateBody} />
-        <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
-        {peutGerer && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
-      </DataTable>
+      <div className="etp-card">
+        <DataTable className="etp-list" value={data} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucun ordre de mission" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['motif']}
+          header={
+            <TableToolbar icon="pi-list" title="Ordres de mission" subtitle="Destination, période et statut"
+              search={globalFilter} onSearch={setGlobalFilter} searchPlaceholder="Rechercher par motif…" />
+          }>
+          {peutGerer && <Column header="Agents" body={agentsBody} />}
+          <Column header="Véhicules" body={vehiculesBody} />
+          <Column header="Destination" body={regionsBody} />
+          <Column header="Motif" field="motif" />
+          <Column header="Période" body={dateBody} />
+          <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
+          {peutGerer && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
+        </DataTable>
+      </div>
 
       <Dialog header="Créer un ordre de mission" visible={dialogOpen} onHide={() => setDialogOpen(false)}
         style={{ width: '48rem' }} draggable={false}
@@ -256,7 +253,7 @@ function MissionsContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

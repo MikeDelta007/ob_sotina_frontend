@@ -10,6 +10,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Toast } from 'primereact/toast';
 import ProtectedRoute from '@/layout/ProtectedRoute';
+import { PageShell } from '../components/ui/PageShell';
 import { SERIES_CONFIG, getSerieConfig } from '@/demo/service/bottins/config';
 import { createReleveApi, rechercherGlobal } from '@/demo/service/bottins/api';
 import { RechercheGlobaleResultat } from '@/demo/service/bottins/types';
@@ -98,13 +99,9 @@ export default function BottinsPage() {
     return (
         <ProtectedRoute allowedRoles={['ADMIN']}>
             <Toast ref={toast} />
-            <div className="grid">
-                <div className="col-12">
+            <PageShell icon="pi-book" title="Espace Bottins — Relevés de notes"
+                subtitle="Recherchez un candidat par N° de table et/ou par identité pour retrouver son relevé, ou en créer un nouveau.">
                     <div className="card">
-                        <h4 className="mt-0">Espace Bottins — Relevés de notes</h4>
-                        <p className="text-color-secondary mb-4">
-                            Recherchez un candidat par N° de table et/ou par identité pour retrouver son relevé, ou en créer un nouveau.
-                        </p>
 
                         <div className="flex flex-wrap align-items-end gap-3 mb-3">
                             <div>
@@ -222,8 +219,7 @@ export default function BottinsPage() {
                             </div>
                         )}
                     </div>
-                </div>
-            </div>
+            </PageShell>
         </ProtectedRoute>
     );
 }

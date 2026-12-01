@@ -13,6 +13,7 @@ import { RadioButton } from 'primereact/radiobutton';
 import { Toast } from 'primereact/toast';
 import { Divider } from 'primereact/divider';
 import ProtectedRoute from '@/layout/ProtectedRoute';
+import { PageShell } from '../../components/ui/PageShell';
 import { getSerieConfig, SerieConfig } from '@/demo/service/bottins/config';
 import { createReleveApi } from '@/demo/service/bottins/api';
 import { ReleveDetail } from '@/demo/service/bottins/types';
@@ -596,20 +597,13 @@ export default function SeriePage() {
     return (
         <ProtectedRoute allowedRoles={['ADMIN']}>
             <Toast ref={toast} />
-            <div className="grid">
-                <div className="col-12">
-                    <div className="flex align-items-center justify-content-between mb-3">
-                        <div>
-                            <Link href="/bottins" className="text-sm text-color-secondary">
-                                ← Toutes les séries
-                            </Link>
-                            <h4 className="m-0 mt-1">Bottin — Série {config.label}</h4>
-                        </div>
-                        <Button label="Nouveau relevé" icon="pi pi-plus" size="small" outlined onClick={nouveauReleve} />
-                    </div>
-                </div>
-
-                <div className="col-12">
+            <PageShell
+                icon="pi-book"
+                title={<>Bottin — Série {config.label}</>}
+                subtitle={<Link href="/bottins" style={{ color: 'inherit' }}>← Toutes les séries</Link>}
+                actions={<Button label="Nouveau relevé" icon="pi pi-plus" className="etp-hero-primary" onClick={nouveauReleve} />}
+            >
+                <div>
                     <ReleveForm
                         key={editingId ?? 'nouveau'}
                         config={config}
@@ -623,7 +617,7 @@ export default function SeriePage() {
                         onDownloadPdf={telechargerPdf}
                     />
                 </div>
-            </div>
+            </PageShell>
         </ProtectedRoute>
     );
 }

@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, TableToolbar, StatusBadge } from '../../components/ui/PageShell'
+import BasculeConfirmee from '../../components/ui/BasculeConfirmee'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
@@ -46,40 +48,38 @@ function FonctionsContent() {
     })
   }
 
-  const actifBody = (f: Fonction) => <Tag severity={f.actif ? 'success' : 'secondary'} value={f.actif ? 'Actif' : 'Inactif'} />
+  const actifBody = (f: Fonction) => (
+    <BasculeConfirmee value={f.actif} libelle={`la fonction « ${f.libelle} »`}
+      onChange={actif => updateFonction(f.id, { libelle: f.libelle, actif })} />
+  )
   const actionsBody = (f: Fonction) => (
     <div className="flex gap-2 justify-content-center">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(f)} />
-      {f.actif && <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(f)} />}
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(f)} />
+      {f.actif && <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(f)} />}
     </div>
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-briefcase"
+      title={<>Fonctions</>}
+      subtitle={<>Fonctions utilisées pour les comptes agents</>}
+      actions={<Button label="Nouvelle fonction" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} />}
+    >
       <ConfirmDialog />
-      <div className="mb-4 flex justify-content-between align-items-start">
-        <div>
-          <h3 className="m-0">Fonctions</h3>
-          <p className="text-color-secondary mt-1 mb-0">Fonctions utilisées pour les comptes agents</p>
-        </div>
-        <Button label="Nouvelle fonction" icon="pi pi-plus" onClick={openCreate} />
+      <div className="etp-card">
+        <DataTable className="etp-list" value={allFonctions} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucune fonction enregistrée" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['libelle']}
+          header={
+            <TableToolbar icon="pi-list" title="Liste des fonctions" subtitle="Fonctions attribuables aux comptes agents"
+              search={globalFilter} onSearch={setGlobalFilter} />
+          }>
+          <Column header="Libellé" field="libelle" />
+          <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={allFonctions} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucune fonction enregistrée" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['libelle']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Libellé" field="libelle" />
-        <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       <Dialog header={editing ? 'Modifier la fonction' : 'Nouvelle fonction'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '25rem' }} draggable={false}
@@ -104,7 +104,7 @@ function FonctionsContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

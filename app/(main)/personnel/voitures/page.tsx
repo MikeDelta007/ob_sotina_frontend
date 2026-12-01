@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, TableToolbar, StatusBadge } from '../../components/ui/PageShell'
+import BasculeConfirmee from '../../components/ui/BasculeConfirmee'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
@@ -95,43 +97,46 @@ function VoituresContent() {
     if (v.proprietaireType === 'EXTERNE') return v.proprietairePersonnelNom || 'Externe'
     return 'Office'
   }
-  const actifBody = (v: Voiture) => <Tag severity={v.actif ? 'success' : 'secondary'} value={v.actif ? 'Actif' : 'Inactif'} />
+  const actifBody = (v: Voiture) => (
+    <BasculeConfirmee value={v.actif} libelle={`le véhicule « ${v.immatriculation} »`}
+      onChange={actif => updateVoiture(v.id, {
+        immatriculation: v.immatriculation, marque: v.marque ?? '', actif,
+        proprietaireType: v.proprietaireType ?? 'OFFICE',
+        proprietaireAgentId: v.proprietaireType === 'AGENT' ? v.proprietaireAgentId ?? null : null,
+        proprietairePersonnelId: v.proprietaireType === 'EXTERNE' ? v.proprietairePersonnelId ?? null : null,
+      })} />
+  )
   const actionsBody = (v: Voiture) => (
     <div className="flex gap-2 justify-content-center">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(v)} />
-      {v.actif && <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(v)} />}
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(v)} />
+      {v.actif && <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(v)} />}
     </div>
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-car"
+      title={<>Véhicules</>}
+      subtitle={<>Véhicules utilisables pour les ordres de mission</>}
+      actions={<Button label="Nouveau véhicule" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} />}
+    >
       <ConfirmDialog />
-      <div className="mb-4 flex justify-content-between align-items-start">
-        <div>
-          <h3 className="m-0">Véhicules</h3>
-          <p className="text-color-secondary mt-1 mb-0">Véhicules utilisables pour les ordres de mission</p>
-        </div>
-        <Button label="Nouveau véhicule" icon="pi pi-plus" onClick={openCreate} />
+      <div className="etp-card">
+        <DataTable className="etp-list" value={allVoitures} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucun véhicule enregistré" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['immatriculation', 'marque', 'proprietaireAgentNom', 'proprietairePersonnelNom']}
+          header={
+            <TableToolbar icon="pi-list" title="Liste des véhicules" subtitle="Immatriculation, capacité et propriétaire"
+              search={globalFilter} onSearch={setGlobalFilter} />
+          }>
+          <Column header="Immatriculation" field="immatriculation" />
+          <Column header="Marque" field="marque" body={(v: Voiture) => v.marque || '—'} />
+          <Column header="Places" field="capacite" />
+          <Column header="Propriétaire" body={proprietaireBody} />
+          <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={allVoitures} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucun véhicule enregistré" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['immatriculation', 'marque', 'proprietaireAgentNom', 'proprietairePersonnelNom']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Immatriculation" field="immatriculation" />
-        <Column header="Marque" field="marque" body={(v: Voiture) => v.marque || '—'} />
-        <Column header="Places" field="capacite" />
-        <Column header="Propriétaire" body={proprietaireBody} />
-        <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       <Dialog header={editing ? 'Modifier le véhicule' : 'Nouveau véhicule'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '26rem' }} draggable={false}
@@ -183,7 +188,7 @@ function VoituresContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

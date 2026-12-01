@@ -8,6 +8,7 @@ import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'
 import { Dialog } from 'primereact/dialog'
 import { InputText } from 'primereact/inputtext'
 import { Message } from 'primereact/message'
+import { PageShell, HeroChip, TableToolbar } from '../../components/ui/PageShell'
 import { useBanqueStore } from '../useBanqueStore'
 import { useBankValidation } from '../useBankValidation'
 import type { Banque } from '../types'
@@ -59,38 +60,35 @@ function BanquesContent() {
 
   const actionsBody = (b: Banque) => (
     <div className="flex gap-2 justify-content-center">
-      <Button icon="pi pi-pencil" text size="small" onClick={() => openEdit(b)} />
-      <Button icon="pi pi-trash" text severity="danger" size="small" onClick={() => confirmDelete(b)} />
+      <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(b)} />
+      <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(b)} />
     </div>
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-building"
+      title="Banques"
+      subtitle="Référentiel des banques utilisé pour préremplir le code banque des coordonnées bancaires (RIB)"
+      chips={<HeroChip icon="pi-database">{banques.length} banque{banques.length > 1 ? 's' : ''}</HeroChip>}
+      actions={<Button label="Nouvelle banque" icon="pi pi-plus" className="etp-hero-primary" onClick={openCreate} />}
+    >
       <ConfirmDialog />
-      <div className="mb-4 flex justify-content-between align-items-start">
-        <div>
-          <h3 className="m-0">Banques</h3>
-          <p className="text-color-secondary mt-1 mb-0">Référentiel des banques utilisé pour préremplir le code banque des coordonnées bancaires (RIB)</p>
-        </div>
-        <Button label="Nouvelle banque" icon="pi pi-plus" onClick={openCreate} />
+      <div className="etp-card">
+        <DataTable value={banques} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          className="etp-list" emptyMessage="Aucune banque enregistrée" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['name', 'codeBanque', 'NomComplet']}
+          header={
+            <TableToolbar icon="pi-list" title="Liste des banques" subtitle="Nom court, code banque et nom complet"
+              search={globalFilter} onSearch={setGlobalFilter} searchPlaceholder="Rechercher une banque…" />
+          }>
+          <Column header="Nom" field="name" body={(b: Banque) => <span className="font-semibold">{b.name}</span>} />
+          <Column header="Code banque" field="codeBanque"
+            body={(b: Banque) => b.codeBanque ? <span className="etp-tag-code">{b.codeBanque}</span> : <span className="etp-muted">—</span>} />
+          <Column header="Nom complet" body={(b: Banque) => b.NomComplet || <span className="etp-muted">—</span>} />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={banques} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucune banque enregistrée" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['name', 'codeBanque', 'NomComplet']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Nom" field="name" />
-        <Column header="Code banque" field="codeBanque" />
-        <Column header="Nom complet" body={(b: Banque) => b.NomComplet || '—'} />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       <Dialog header={editing ? 'Modifier la banque' : 'Nouvelle banque'} visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '28rem' }} draggable={false}
@@ -119,7 +117,7 @@ function BanquesContent() {
           {error && <Message severity="error" text={error} className="w-full" />}
         </div>
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
 

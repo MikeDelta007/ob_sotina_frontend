@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import { PageShell, HeroChip } from '../../components/ui/PageShell'
 import axiosInstance from '@/app/api/axiosInstance'
 import { Button } from 'primereact/button'
 import { Dropdown } from 'primereact/dropdown'
@@ -26,11 +27,15 @@ interface MeUser {
   personnel: Personnel
 }
 
-function InfoTile({ label, value }: { label: string; value: React.ReactNode }) {
+// Indicateur (même rendu que les KPI du portail Acteur) : bande colorée à gauche, icône, libellé, valeur.
+function InfoTile({ label, value, icon, color = '#2196f3' }: { label: string; value: React.ReactNode; icon: string; color?: string }) {
   return (
-    <div className="tw-rounded-xl tw-border tw-border-[var(--surface-border)] tw-bg-[var(--surface-50)] tw-px-4 tw-py-3">
-      <div className="tw-text-xs tw-text-[var(--text-color-secondary)]">{label}</div>
-      <div className="tw-mt-0.5 tw-font-medium">{value}</div>
+    <div className="etp-kpi" style={{ ['--kpi' as string]: color }}>
+      <span className="etp-kpi-icon"><i className={`pi ${icon}`} /></span>
+      <div className="etp-kpi-body">
+        <span className="etp-kpi-label">{label}</span>
+        <span className="text-base font-bold text-900">{value}</span>
+      </div>
     </div>
   )
 }
@@ -131,30 +136,38 @@ function MonProfilContent() {
   const p = me.personnel
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-id-card"
+      title="Mon profil"
+      subtitle="Consultez et mettez à jour vos informations personnelles"
+      chips={
+        <>
+          <HeroChip icon="pi-user">{p.firstname} {p.lastname}</HeroChip>
+          {me.login && <HeroChip icon="pi-at">{me.login}</HeroChip>}
+        </>
+      }
+    >
       <Toast ref={toast} />
-      <div className="tw-mb-6">
-        <h3 className="tw-m-0 tw-text-xl tw-font-semibold">Mon profil</h3>
-        <p className="tw-mt-1 tw-mb-0 tw-text-sm tw-text-[var(--text-color-secondary)]">Consultez et mettez à jour vos informations personnelles</p>
-      </div>
 
-      <div className="tw-mb-6 tw-grid tw-grid-cols-2 tw-gap-3 sm:tw-grid-cols-4">
-        <InfoTile label="Nom complet" value={`${p.firstname} ${p.lastname}`} />
-        <InfoTile label="Matricule" value={p.matricule || '—'} />
-        <InfoTile label="Division" value={p.division?.libelle || '—'} />
-        <InfoTile label="Fonction" value={p.fonction?.libelle || '—'} />
+      <div className="etp-kpis">
+        <InfoTile icon="pi-user" label="Nom complet" value={`${p.firstname} ${p.lastname}`} />
+        <InfoTile icon="pi-hashtag" color="#7c3aed" label="Matricule" value={p.matricule || '—'} />
+        <InfoTile icon="pi-sitemap" color="#0891b2" label="Division" value={p.division?.libelle || '—'} />
+        <InfoTile icon="pi-briefcase" color="#d97706" label="Fonction" value={p.fonction?.libelle || '—'} />
       </div>
 
       {p.typePersonnel && (
-        <div className="tw-mb-6 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2">
-          <InfoTile label="Type de personnel" value={fmtTypePersonnel(p.typePersonnel)} />
+        <div className="etp-kpis">
+          <InfoTile icon="pi-tag" color="#475569" label="Type de personnel" value={fmtTypePersonnel(p.typePersonnel)} />
           <InfoTile
+            icon="pi-calendar"
+            color="#16a34a"
             label="Solde de congés disponible"
             value={
               <>
                 {p.soldeDisponible ?? p.soldeConges ?? '—'} jour(s)
                 {!!p.joursAutorisationCumules && (
-                  <div className="tw-mt-1 tw-text-xs tw-font-normal tw-text-red-600">
+                  <div className="mt-1 text-xs font-normal text-red-600">
                     Dont {p.joursAutorisationCumules} j. d&apos;autorisation à régulariser au prochain congé
                   </div>
                 )}
@@ -164,9 +177,9 @@ function MonProfilContent() {
         </div>
       )}
 
-      <div className="tw-flex tw-flex-col tw-gap-4">
+      <div className="flex flex-column gap-3">
         <FormSection title="Identité">
-          <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-3">
+          <div className="ui-form-grid cols-3">
             <FormField label="Civilité" required error={shouldShowError('civilite') ? fieldErrors.civilite : undefined}>
               <Dropdown value={form.civilite} onChange={e => setForm({ ...form, civilite: e.value })} onBlur={() => markTouched('civilite')}
                 options={civiliteOptions} placeholder="Civilité" className="w-full" />
@@ -181,7 +194,7 @@ function MonProfilContent() {
         </FormSection>
 
         <FormSection title="Coordonnées bancaires">
-          <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-3">
+          <div className="ui-form-grid cols-3">
             <FormField label="Banque" required error={shouldShowError('bank') ? bankErrors.bank : undefined}>
               <Dropdown value={selectedBanque} onChange={e => handleBanqueChange(e.value)} onBlur={() => markTouched('bank')}
                 options={banques} optionLabel="name" filter showClear placeholder="Choisir une banque" className="w-full" />
@@ -202,7 +215,7 @@ function MonProfilContent() {
         </FormSection>
 
         <FormSection title="Véhicule">
-          <div className="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3">
+          <div className="ui-form-grid cols-3">
             <FormField label="Mon véhicule" hint="Optionnel — laissez vide si vous n'avez pas de véhicule personnel">
               <Dropdown value={form.voiture} onChange={e => setForm({ ...form, voiture: e.value })}
                 options={voitures} optionLabel="immatriculation" showClear
@@ -212,10 +225,12 @@ function MonProfilContent() {
         </FormSection>
       </div>
 
-      {error && <Message severity="error" text={error} className="w-full tw-mt-4" />}
+      {error && <Message severity="error" text={error} className="w-full" />}
 
-      <Button label={saving ? 'Enregistrement…' : 'Enregistrer'} loading={saving} disabled={hasBankErrors || hasFieldErrors} onClick={save} className="tw-mt-4" />
-    </div>
+      <div className="flex justify-content-end">
+        <Button label={saving ? 'Enregistrement…' : 'Enregistrer'} icon="pi pi-check" loading={saving} disabled={hasBankErrors || hasFieldErrors} onClick={save} />
+      </div>
+    </PageShell>
   )
 }
 

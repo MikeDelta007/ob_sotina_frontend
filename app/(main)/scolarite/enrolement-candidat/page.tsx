@@ -1091,8 +1091,8 @@ const Crud = () => {
 
     const productDialogFooter = (
         <>
-            <Button label="Valider" icon="pi pi-check" text onClick={saveProduct} />
-            <Button label="Fermer" icon="pi pi-times" text onClick={hideDialog} />
+            <Button label="Valider" icon="pi pi-check" onClick={saveProduct} />
+            <Button label="Fermer" icon="pi pi-times" outlined onClick={hideDialog} />
         </>
     );
 
@@ -1100,16 +1100,16 @@ const Crud = () => {
         <>
             {(!loading && baseMorte && (deleteProductDialog && baseMorte?.exclusionDuree + 1 + baseMorte?.exYearBac <= prog?.edition)) ? (
                 <div>
-                    <Button label="Précharger" icon="pi pi-check" text onClick={getData} />
-                    {/* <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog} /> */}
+                    <Button label="Précharger" icon="pi pi-check" onClick={getData} />
+                    {/* <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog} /> */}
                 </div>
             ) : (!loading && (!baseMorte || baseMorte.length === 0 || baseMorte.exclusionDuree > 0 || (getResultDialog && baseMorte.exclusionDuree == 0)) ? (
                 <div>
-                    <Button label="OK" icon="pi pi-times" text onClick={close} />
+                    <Button label="OK" icon="pi pi-check" onClick={close} />
                 </div>
             ) : (!baseMorte && !loading) ? (
             <div>
-                    <Button label="OK" icon="pi pi-times" text onClick={close} />
+                    <Button label="OK" icon="pi pi-check" onClick={close} />
             </div>
         ) : null)}
         </>
@@ -1119,44 +1119,44 @@ const Crud = () => {
 
     const deleteProductsDialogFooter = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts} />
         </>
     );
 
     const deleteProductsDialogFooter1 = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts_1} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts_1} />
         </>
     );
 
     const deleteProductsDialogFooter2_ = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts_2} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts_2} />
         </>
     );
 
     const deleteAgeDialogFooter = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={hideAgeDialog} />
+            <Button label="Compris" icon="pi pi-check" onClick={hideAgeDialog} />
         </>
     );
 
     const deleteProductsDialogFooter2 = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts2} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts2} />
         </>
     );
 
     const deleteProductsDialogFooter3 = (
         <>
-            <Button label="Compris" icon="pi pi-check" text onClick={deleteSelectedProducts3} />
+            <Button label="Compris" icon="pi pi-check" onClick={deleteSelectedProducts3} />
         </>
     );
 
     const deleteDialogFooter = (
         <>
-            <Button label="Oui" icon="pi pi-check" text onClick={deleteData} />
-            <Button label="Non" icon="pi pi-times" text onClick={hideDeleteProductDialog_} />
+            <Button label="Oui" icon="pi pi-check" onClick={deleteData} />
+            <Button label="Non" icon="pi pi-times" outlined onClick={hideDeleteProductDialog_} />
         </>
     );
 

@@ -10,29 +10,35 @@ interface FormFieldProps {
 }
 
 // Bloc label + champ + message d'erreur, réutilisé par tous les formulaires du module
-// personnel (fiche personnel, mon profil) pour un rendu cohérent (Tailwind, préfixe tw-).
+// personnel (fiche personnel, mon profil). Styles : .ui-form-field (styles/layout/_ui-theme.scss).
 export function FormField({ label, required, error, hint, children, className }: FormFieldProps) {
   return (
-    <div className={`tw-flex tw-flex-col tw-gap-1 ${className ?? ''}`}>
-      <label className="tw-text-sm tw-font-medium tw-text-[var(--text-color)]">
-        {required && <span className="tw-mr-1 tw-text-red-600">*</span>}
+    <div className={`ui-form-field ${className ?? ''}`}>
+      <label>
+        {required && <span className="mr-1 text-red-600">*</span>}
         {label}
       </label>
       {children}
-      {error ? (
-        <small className="tw-text-red-600">{error}</small>
-      ) : hint ? (
-        <small className="tw-text-[var(--text-color-secondary)]">{hint}</small>
-      ) : null}
+      {error ? <small className="p-error">{error}</small> : hint ? <small>{hint}</small> : null}
     </div>
   )
 }
 
-// Panneau de section (fieldset visuel) regroupant plusieurs FormField.
-export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+// Icône par défaut selon le titre de la section (même rendu que les cartes de formulaire du portail Acteur).
+const ICONES_SECTION: Record<string, string> = {
+  'Identité': 'pi-user',
+  'Coordonnées bancaires': 'pi-credit-card',
+  'Véhicule': 'pi-car',
+  'Rattachement': 'pi-sitemap',
+}
+
+// Carte de section regroupant plusieurs FormField : en-tête avec pastille d'icône, fond blanc.
+export function FormSection({ title, icon, children }: { title: string; icon?: string; children: ReactNode }) {
+  const pi = icon ?? ICONES_SECTION[title] ?? 'pi-file-edit'
   return (
-    <section className="tw-flex tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-[var(--surface-border)] tw-bg-[var(--surface-50)] tw-p-4">
-      <h4 className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-[var(--text-color-secondary)]">
+    <section className="ui-form-section">
+      <h4>
+        <span className="ui-form-section-icon"><i className={`pi ${pi}`} /></span>
         {title}
       </h4>
       {children}

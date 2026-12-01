@@ -24,6 +24,7 @@ import MandatementModal from './MandatementModal'
 import CaisseGestionModal from './CaisseGestionModal'
 import ReliquatsTab from './ReliquatsTab'
 import MotifsTab from './MotifsTab'
+import { PageShell, TableToolbar } from '../components/ui/PageShell'
 
 const FILES_ORIGIN = (axiosInstance.defaults.baseURL ?? '').replace(/\/?api\/v1\/?$/, '')
 
@@ -232,32 +233,28 @@ export default function CaisseAvancePage() {
   )
 
   return (
-    <div className="card">
+    <PageShell
+      icon="pi-wallet"
+      title="Gestion comptabilité"
+      subtitle="Gestion des mandatements et décaissements"
+      actions={(peutApprovisionner || peutCreerMandatement) ? (
+        <>
+          {peutApprovisionner && (
+            <Button label="Approvisionner" icon="pi pi-wallet" onClick={() => openApprovisionnementModal()} />
+          )}
+          {peutCreerMandatement && (
+            <>
+              <Button label="Simple" icon="pi pi-plus" className="etp-hero-primary" onClick={() => openModal('SIMPLE')} />
+              <Button label="Cumulatif" icon="pi pi-plus" className="etp-hero-primary" onClick={() => openModal('CUMULATIF')} />
+            </>
+          )}
+        </>
+      ) : undefined}
+    >
       <Toast ref={toast} />
 
-      {/* Header */}
-      <div className="flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div>
-          <h3 className="m-0">Gestion comptabilité</h3>
-          <p className="text-color-secondary mt-1 mb-0">Gestion des mandatements et décaissements</p>
-        </div>
-        {(peutApprovisionner || peutCreerMandatement) && (
-          <div className="flex gap-2 flex-wrap">
-            {peutApprovisionner && (
-              <Button label="Approvisionner" icon="pi pi-wallet" outlined onClick={() => openApprovisionnementModal()} />
-            )}
-            {peutCreerMandatement && (
-              <>
-                <Button label="Simple" icon="pi pi-plus" onClick={() => openModal('SIMPLE')} />
-                <Button label="Cumulatif" icon="pi pi-plus" severity="help" onClick={() => openModal('CUMULATIF')} />
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* Filtre période — s'applique aux mandatements et approvisionnements (écran + Excel) */}
-      <div className="flex flex-wrap align-items-end gap-3 mb-4">
+      <div className="etp-card flex flex-wrap align-items-end gap-3 px-4 py-3">
         <div>
           <label className="block text-sm text-color-secondary mb-1">Période</label>
           <SelectButton value={periodeType} onChange={e => e.value && setPeriodeType(e.value)} options={PERIODE_OPTIONS} />
@@ -305,111 +302,101 @@ export default function CaisseAvancePage() {
       {error && <Message severity="error" className="w-full mb-3" text={error} />}
 
       {/* KPIs */}
-      <div className="grid mb-2">
-        <div className="col-12 md:col-3">
-          <Card>
-            <span className="block text-color-secondary text-sm mb-1">Solde caisse</span>
-            <span className={`text-2xl font-bold ${caisseVide ? 'text-red-500' : alerteSolde ? 'text-orange-500' : ''}`}>
+      <div className="etp-kpis">
+        <div className="etp-kpi" style={{ ['--kpi' as string]: caisseVide ? '#dc2626' : alerteSolde ? '#ea580c' : '#16a34a' }}>
+          <span className="etp-kpi-icon"><i className="pi pi-wallet" /></span>
+          <div className="etp-kpi-body">
+            <span className="etp-kpi-label">Solde caisse</span>
+            <span className={`etp-kpi-value ${caisseVide ? 'text-red-500' : alerteSolde ? 'text-orange-500' : ''}`}>
               {loading ? '…' : fmt(solde)}
             </span>
-            {caisse?.date && (
-              <span className="block text-color-secondary text-xs mt-1">
-                au {new Date(caisse.date).toLocaleDateString('fr-FR')}
-              </span>
-            )}
-          </Card>
+            {caisse?.date && <span className="etp-kpi-hint">au {new Date(caisse.date).toLocaleDateString('fr-FR')}</span>}
+          </div>
         </div>
 
-        <div className="col-12 md:col-3">
-          <Card>
-            <span className="block text-color-secondary text-sm mb-1">Total décaissé (espèces)</span>
-            <span className="text-2xl font-bold">{fmt(totalDecaisse)}</span>
-            <span className="block text-color-secondary text-xs mt-1">
+        <div className="etp-kpi" style={{ ['--kpi' as string]: '#2196f3' }}>
+          <span className="etp-kpi-icon"><i className="pi pi-money-bill" /></span>
+          <div className="etp-kpi-body">
+            <span className="etp-kpi-label">Total décaissé (espèces)</span>
+            <span className="etp-kpi-value">{fmt(totalDecaisse)}</span>
+            <span className="etp-kpi-hint">
               {mandatements.filter(m => m.decaisse && m.modePaiement === 'ESPECES').length} opération(s)
             </span>
-          </Card>
+          </div>
         </div>
 
-        <div className="col-12 md:col-3">
-          <Card>
-            <span className="block text-color-secondary text-sm mb-1">Mandatements</span>
-            <span className="text-2xl font-bold">{mandatements.length}</span>
-            <span className="block text-color-secondary text-xs mt-1">
+        <div className="etp-kpi" style={{ ['--kpi' as string]: '#7c3aed' }}>
+          <span className="etp-kpi-icon"><i className="pi pi-list" /></span>
+          <div className="etp-kpi-body">
+            <span className="etp-kpi-label">Mandatements</span>
+            <span className="etp-kpi-value">{mandatements.length}</span>
+            <span className="etp-kpi-hint">
               {mandatements.filter(m => m.type === 'SIMPLE').length} simples ·{' '}
               {mandatements.filter(m => m.type === 'CUMULATIF').length} cumulatifs
             </span>
-          </Card>
+          </div>
         </div>
 
-        <div className="col-12 md:col-3">
-          <Card>
-            <span className="block text-color-secondary text-sm mb-1">Reliquats en attente</span>
-            <span className={`text-2xl font-bold ${reliquatsEnAttente > 0 ? 'text-orange-500' : ''}`}>
-              {reliquatsEnAttente}
-            </span>
-            <span className="block text-color-secondary text-xs mt-1">à payer</span>
-          </Card>
+        <div className="etp-kpi" style={{ ['--kpi' as string]: reliquatsEnAttente > 0 ? '#ea580c' : '#64748b' }}>
+          <span className="etp-kpi-icon"><i className="pi pi-hourglass" /></span>
+          <div className="etp-kpi-body">
+            <span className="etp-kpi-label">Reliquats en attente</span>
+            <span className={`etp-kpi-value ${reliquatsEnAttente > 0 ? 'text-orange-500' : ''}`}>{reliquatsEnAttente}</span>
+            <span className="etp-kpi-hint">à payer</span>
+          </div>
         </div>
       </div>
 
       <TabView>
         <TabPanel header="Mandatements" leftIcon="pi pi-list mr-2">
-          <DataTable value={filtered} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-            loading={loading} emptyMessage="Aucun mandatement enregistré" responsiveLayout="scroll"
-            header={
-              <div className="flex flex-wrap gap-2 align-items-center justify-content-between">
-                <span className="p-input-icon-left flex-1" style={{ minWidth: 220 }}>
-                  <i className="pi pi-search" />
-                  <InputText value={search} onChange={e => setSearch(e.target.value)}
-                    placeholder="Rechercher par numéro ou motif…" className="w-full" />
-                </span>
-                <Dropdown value={filterType} options={TYPE_OPTIONS} onChange={e => setFilterType(e.value)} />
-                <Dropdown value={filterMode} options={MODE_OPTIONS} onChange={e => setFilterMode(e.value)} />
-                <Button label="Exporter" icon="pi pi-file-excel" outlined
-                  loading={exportingMandatements} onClick={exportMandatements} />
-              </div>
-            }
-          >
-            <Column header="N° Facture(s)" body={facturesBody} />
-            <Column header="Motif(s)" body={motifsBody} />
-            <Column header="Type" body={typeBody} align="center" alignHeader="center" />
-            <Column header="Total" field="montantTotal" body={(m: Mandatement) => <strong>{fmt(m.montantTotal)}</strong>} align="right" alignHeader="right" />
-            <Column header="Avance" body={avanceBody} align="right" alignHeader="right" />
-            <Column header="Reliquat" body={reliquatBody} align="right" alignHeader="right" />
-            <Column header="Mode" body={modeBody} align="center" alignHeader="center" />
-            <Column header="Bénéficiaire" body={beneficiairesBody} />
-            <Column header="Pièces & PDF" body={piecesBody} align="center" alignHeader="center" />
-            <Column header="Date" body={dateBody} />
-          </DataTable>
+          <div className="etp-card">
+            <DataTable className="etp-list" value={filtered} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+              loading={loading} emptyMessage="Aucun mandatement enregistré" responsiveLayout="scroll"
+              header={
+                <TableToolbar icon="pi-list" title="Mandatements" subtitle={`${filtered.length} mandatement(s) affiché(s)`}
+                  search={search} onSearch={setSearch} searchPlaceholder="Rechercher par numéro ou motif…">
+                  <Dropdown value={filterType} options={TYPE_OPTIONS} onChange={e => setFilterType(e.value)} />
+                  <Dropdown value={filterMode} options={MODE_OPTIONS} onChange={e => setFilterMode(e.value)} />
+                  <Button label="Exporter" icon="pi pi-file-excel" outlined
+                    loading={exportingMandatements} onClick={exportMandatements} />
+                </TableToolbar>
+              }
+            >
+              <Column header="N° Facture(s)" body={facturesBody} />
+              <Column header="Motif(s)" body={motifsBody} />
+              <Column header="Type" body={typeBody} align="center" alignHeader="center" />
+              <Column header="Total" field="montantTotal" body={(m: Mandatement) => <strong>{fmt(m.montantTotal)}</strong>} align="right" alignHeader="right" />
+              <Column header="Avance" body={avanceBody} align="right" alignHeader="right" />
+              <Column header="Reliquat" body={reliquatBody} align="right" alignHeader="right" />
+              <Column header="Mode" body={modeBody} align="center" alignHeader="center" />
+              <Column header="Bénéficiaire" body={beneficiairesBody} />
+              <Column header="Pièces & PDF" body={piecesBody} align="center" alignHeader="center" />
+              <Column header="Date" body={dateBody} />
+            </DataTable>
+          </div>
         </TabPanel>
 
         <TabPanel header="Approvisionnements" leftIcon="pi pi-wallet mr-2">
-          <div className="flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-            <p className="text-color-secondary m-0">
-              {approvisionnements.length} opération(s) · total approvisionné {fmt(totalApprovisionne)}
-            </p>
-            <Button label="Exporter" icon="pi pi-file-excel" outlined
-              loading={exportingApprov} onClick={exportApprovisionnements} />
+          <div className="etp-card">
+            <DataTable className="etp-list" value={approvisionnements} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+              emptyMessage="Aucun approvisionnement enregistré" responsiveLayout="scroll"
+              globalFilter={globalFilterApprov} globalFilterFields={['description', 'creePar']}
+              header={
+                <TableToolbar icon="pi-wallet" title="Approvisionnements"
+                  subtitle={`${approvisionnements.length} opération(s) · total approvisionné ${fmt(totalApprovisionne)}`}
+                  search={globalFilterApprov} onSearch={setGlobalFilterApprov}>
+                  <Button label="Exporter" icon="pi pi-file-excel" outlined
+                    loading={exportingApprov} onClick={exportApprovisionnements} />
+                </TableToolbar>
+              }>
+              <Column header="Date" body={approvDateBody} />
+              <Column header="Montant ajouté" body={approvMontantBody} align="right" alignHeader="right" />
+              <Column header="Solde avant" body={approvSoldeAvantBody} align="right" alignHeader="right" />
+              <Column header="Solde après" body={approvSoldeApresBody} align="right" alignHeader="right" />
+              <Column header="Description" field="description" body={(a: Approvisionnement) => a.description || '—'} />
+              <Column header="Créé par" body={approvCreeParBody} align="center" alignHeader="center" />
+            </DataTable>
           </div>
-
-          <DataTable value={approvisionnements} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-            emptyMessage="Aucun approvisionnement enregistré" responsiveLayout="scroll"
-            globalFilter={globalFilterApprov} globalFilterFields={['description', 'creePar']}
-            header={
-              <div className="flex justify-content-end">
-                <span className="p-input-icon-left">
-                  <i className="pi pi-search" />
-                  <InputText value={globalFilterApprov} onChange={e => setGlobalFilterApprov(e.target.value)} placeholder="Rechercher…" />
-                </span>
-              </div>
-            }>
-            <Column header="Date" body={approvDateBody} />
-            <Column header="Montant ajouté" body={approvMontantBody} align="right" alignHeader="right" />
-            <Column header="Solde avant" body={approvSoldeAvantBody} align="right" alignHeader="right" />
-            <Column header="Solde après" body={approvSoldeApresBody} align="right" alignHeader="right" />
-            <Column header="Description" field="description" body={(a: Approvisionnement) => a.description || '—'} />
-            <Column header="Créé par" body={approvCreeParBody} align="center" alignHeader="center" />
-          </DataTable>
         </TabPanel>
 
         <TabPanel header="Reliquats à payer" leftIcon="pi pi-hourglass mr-2">
@@ -467,6 +454,6 @@ export default function CaisseAvancePage() {
           </div>
         )}
       </Dialog>
-    </div>
+    </PageShell>
   )
 }
