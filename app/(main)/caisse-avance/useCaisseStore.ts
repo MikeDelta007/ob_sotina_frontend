@@ -17,6 +17,7 @@ interface CaisseStore {
   showApprovisionnementModal: boolean
   motifLoading: boolean
   reliquatLoadingId: string | null
+  annulerLoadingId: string | null
 
   // Filtre période partagé (mandatements + approvisionnements, écran + Excel)
   periodeType:   PeriodeType
@@ -32,13 +33,14 @@ interface CaisseStore {
   fetchCaisse:                  () => Promise<void>
   fetchMotifs:                   () => Promise<void>
   fetchAllMotifs:                 () => Promise<void>
-  createMotif:                    (libelle: string, requiertSatisfaction?: boolean) => Promise<void>
-  updateMotif:                    (id: string, data: { libelle: string; actif: boolean; requiertSatisfaction: boolean }) => Promise<void>
+  createMotif:                    (libelle: string, requiertSatisfaction?: boolean, paiementChequeObligatoire?: boolean) => Promise<void>
+  updateMotif:                    (id: string, data: { libelle: string; actif: boolean; requiertSatisfaction: boolean; paiementChequeObligatoire: boolean }) => Promise<void>
   deleteMotif:                    (id: string) => Promise<void>
   fetchMandatements:             () => Promise<void>
   fetchApprovisionnements:       () => Promise<void>
   approvisionner:                (data: { montant: number; date: string; description?: string }) => Promise<void>
   payerReliquat:                  (id: string, piecesJustificatives?: File | null) => Promise<void>
+  annulerMandatement:             (id: string) => Promise<void>
   openApprovisionnementModal:    () => void
   closeApprovisionnementModal:   () => void
   clearError:                    () => void
@@ -55,6 +57,7 @@ export const useCaisseStore = create<CaisseStore>((set, get) => ({
   showApprovisionnementModal: false,
   motifLoading: false,
   reliquatLoadingId: null,
+  annulerLoadingId: null,
 
   periodeType: 'ANNEE',
   periodeAnnee: NOW.getFullYear(),
@@ -98,10 +101,10 @@ export const useCaisseStore = create<CaisseStore>((set, get) => ({
     } catch { set({ error: 'Erreur chargement motifs' }) }
   },
 
-  createMotif: async (libelle, requiertSatisfaction = false) => {
+  createMotif: async (libelle, requiertSatisfaction = false, paiementChequeObligatoire = false) => {
     set({ motifLoading: true, error: null })
     try {
-      await axiosInstance.post('caisse-avance/motifs', { libelle, requiertSatisfaction })
+      await axiosInstance.post('caisse-avance/motifs', { libelle, requiertSatisfaction, paiementChequeObligatoire })
       await Promise.all([get().fetchMotifs(), get().fetchAllMotifs()])
     } catch (e: any) {
       set({ error: e.response?.data?.message ?? 'Erreur création motif' })
@@ -170,6 +173,17 @@ export const useCaisseStore = create<CaisseStore>((set, get) => ({
       set({ error: e.response?.data?.message ?? 'Erreur lors du paiement du reliquat' })
       throw e
     } finally { set({ reliquatLoadingId: null }) }
+  },
+
+  annulerMandatement: async (id) => {
+    set({ annulerLoadingId: id, error: null })
+    try {
+      await axiosInstance.put(`mandatement/${id}/annuler`)
+      await Promise.all([get().fetchCaisse(), get().fetchMandatements()])
+    } catch (e: any) {
+      set({ error: e.response?.data?.message ?? "Erreur lors de l'annulation du mandatement" })
+      throw e
+    } finally { set({ annulerLoadingId: null }) }
   },
 
   openApprovisionnementModal:  () => set({ showApprovisionnementModal: true }),

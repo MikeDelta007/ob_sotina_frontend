@@ -28,23 +28,26 @@ export default function MotifsTab({ lectureSeule = false, pleinePage = false }: 
   const [libelle, setLibelle] = useState('')
   const [actif, setActif]     = useState(true)
   const [requiertSatisfaction, setRequiertSatisfaction] = useState(false)
+  const [paiementChequeObligatoire, setPaiementChequeObligatoire] = useState(false)
   const [err, setErr]         = useState('')
   const [globalFilter, setGlobalFilter] = useState('')
 
   const openCreate = () => {
-    setEditing(null); setLibelle(''); setActif(true); setRequiertSatisfaction(false)
+    setEditing(null); setLibelle(''); setActif(true)
+    setRequiertSatisfaction(false); setPaiementChequeObligatoire(false)
     setErr(''); setDialogOpen(true)
   }
   const openEdit = (m: Motif) => {
-    setEditing(m); setLibelle(m.libelle); setActif(m.actif); setRequiertSatisfaction(m.requiertSatisfaction)
+    setEditing(m); setLibelle(m.libelle); setActif(m.actif)
+    setRequiertSatisfaction(m.requiertSatisfaction); setPaiementChequeObligatoire(m.paiementChequeObligatoire)
     setErr(''); setDialogOpen(true)
   }
 
   const save = async () => {
     if (!libelle.trim()) { setErr('Libellé requis'); return }
     try {
-      if (editing) await updateMotif(editing.id, { libelle: libelle.trim(), actif, requiertSatisfaction })
-      else await createMotif(libelle.trim(), requiertSatisfaction)
+      if (editing) await updateMotif(editing.id, { libelle: libelle.trim(), actif, requiertSatisfaction, paiementChequeObligatoire })
+      else await createMotif(libelle.trim(), requiertSatisfaction, paiementChequeObligatoire)
       setDialogOpen(false)
     } catch {
       setErr('Erreur lors de l\'enregistrement')
@@ -66,7 +69,7 @@ export default function MotifsTab({ lectureSeule = false, pleinePage = false }: 
   const actifBody = (m: Motif) => lectureSeule
     ? <StatusBadge tone={m.actif ? 'ok' : 'neutral'} icon={m.actif ? 'pi-check-circle' : 'pi-minus-circle'}>{m.actif ? 'Actif' : 'Inactif'}</StatusBadge>
     : <BasculeConfirmee value={m.actif} libelle={`le motif « ${m.libelle} »`}
-        onChange={actif => updateMotif(m.id, { libelle: m.libelle, actif, requiertSatisfaction: m.requiertSatisfaction })} />
+        onChange={actif => updateMotif(m.id, { libelle: m.libelle, actif, requiertSatisfaction: m.requiertSatisfaction, paiementChequeObligatoire: m.paiementChequeObligatoire })} />
 
   const satisfactionBody = (m: Motif) => lectureSeule
     ? (m.requiertSatisfaction
@@ -75,7 +78,16 @@ export default function MotifsTab({ lectureSeule = false, pleinePage = false }: 
     : <BasculeConfirmee value={m.requiertSatisfaction} ouiLabel="Oui" nonLabel="Non" width={80}
         verbeOui="Exiger la confirmation de satisfaction pour" verbeNon="Ne plus exiger la confirmation de satisfaction pour"
         libelle={`le motif « ${m.libelle} »`}
-        onChange={requiertSatisfaction => updateMotif(m.id, { libelle: m.libelle, actif: m.actif, requiertSatisfaction })} />
+        onChange={requiertSatisfaction => updateMotif(m.id, { libelle: m.libelle, actif: m.actif, requiertSatisfaction, paiementChequeObligatoire: m.paiementChequeObligatoire })} />
+
+  const chequeBody = (m: Motif) => lectureSeule
+    ? (m.paiementChequeObligatoire
+      ? <StatusBadge tone="info" icon="pi-money-bill">Oui</StatusBadge>
+      : <span className="text-color-secondary">—</span>)
+    : <BasculeConfirmee value={m.paiementChequeObligatoire} ouiLabel="Oui" nonLabel="Non" width={80}
+        verbeOui="Rendre le paiement par chèque obligatoire pour" verbeNon="Ne plus imposer le paiement par chèque pour"
+        libelle={`le motif « ${m.libelle} »`}
+        onChange={paiementChequeObligatoire => updateMotif(m.id, { libelle: m.libelle, actif: m.actif, requiertSatisfaction: m.requiertSatisfaction, paiementChequeObligatoire })} />
 
   const actionsBody = (m: Motif) => (
     <div className="flex gap-2 justify-content-center">
@@ -107,6 +119,7 @@ export default function MotifsTab({ lectureSeule = false, pleinePage = false }: 
           <Column header="Libellé" field="libelle" />
           <Column header="Statut" body={actifBody} align="center" alignHeader="center" />
           <Column header="Satisfaction requise" body={satisfactionBody} align="center" alignHeader="center" />
+          <Column header="Chèque obligatoire" body={chequeBody} align="center" alignHeader="center" />
           {!lectureSeule && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
         </DataTable>
       </div>
@@ -130,6 +143,13 @@ export default function MotifsTab({ lectureSeule = false, pleinePage = false }: 
               onChange={e => setRequiertSatisfaction(!!e.checked)} />
             <label htmlFor="requiertSatisfaction" className="text-sm">
               Exige la confirmation de satisfaction du demandeur avant décaissement
+            </label>
+          </div>
+          <div className="flex align-items-center gap-2">
+            <Checkbox inputId="paiementChequeObligatoire" checked={paiementChequeObligatoire}
+              onChange={e => setPaiementChequeObligatoire(!!e.checked)} />
+            <label htmlFor="paiementChequeObligatoire" className="text-sm">
+              Paiement obligatoirement par chèque (même sous le seuil de 100 000 FCFA)
             </label>
           </div>
           {editing && (

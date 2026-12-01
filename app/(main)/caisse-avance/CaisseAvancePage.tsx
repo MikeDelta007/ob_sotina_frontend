@@ -8,6 +8,7 @@ import { Button } from 'primereact/button'
 import { Card } from 'primereact/card'
 import { Column } from 'primereact/column'
 import { DataTable } from 'primereact/datatable'
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'
 import { Dialog } from 'primereact/dialog'
 import { Dropdown } from 'primereact/dropdown'
 import { InputNumber } from 'primereact/inputnumber'
@@ -53,6 +54,7 @@ export default function CaisseAvancePage() {
   const { caisse, mandatements, approvisionnements, loading, error,
           fetchCaisse, fetchMotifs, fetchAllMotifs, fetchMandatements, fetchApprovisionnements,
           showApprovisionnementModal, openApprovisionnementModal, closeApprovisionnementModal,
+          annulerMandatement, annulerLoadingId,
           periodeType, periodeAnnee, periodeMois, periodeSemaine,
           setPeriodeType, setPeriodeAnnee, setPeriodeMois, setPeriodeSemaine, periodeParams } = useCaisseStore()
   const { openModal } = useMandatementStore()
@@ -67,12 +69,18 @@ export default function CaisseAvancePage() {
   const peutGererMotifs = aRole('CHEF_COMPTABLE') || aRole('ADMIN') || aRole('CSA') || aRole('DIRECTEUR')
   // Payer un reliquat : réservé aux comptables
   const peutPayerReliquat = aRole('CHEF_COMPTABLE') || aRole('AGENT_COMPTABLE') || aRole('ADMIN')
+  // Annuler un mandatement : réservé au Directeur (Admin en suppléance)
+  const peutAnnulerMandatement = aRole('DIRECTEUR')
+  // Décharge de l'expression de besoin ayant donné lieu à la facture — même portée que
+  // l'onglet Traitées des expressions de besoin (CHEF_COMPTABLE/AGENT_COMPTABLE)
+  const peutDecharge = aRole('CHEF_COMPTABLE') || aRole('AGENT_COMPTABLE') || aRole('ADMIN')
   const [search, setSearch]     = useState('')
   const [filterType, setFilterType] = useState('TOUS')
   const [filterMode, setFilterMode] = useState('TOUS')
   const [exportingApprov, setExportingApprov] = useState(false)
   const [exportingMandatements, setExportingMandatements] = useState(false)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [downloadingDechargeId, setDownloadingDechargeId] = useState<string | null>(null)
   const [piecesMandatement, setPiecesMandatement] = useState<Mandatement | null>(null)
   const [globalFilterApprov, setGlobalFilterApprov] = useState('')
   const toast = useRef<Toast>(null)
@@ -116,6 +124,19 @@ export default function CaisseAvancePage() {
       toast.current?.show({ severity: 'error', summary: 'Erreur', detail: 'Téléchargement du décaissement impossible' })
     } finally {
       setDownloadingId(null)
+    }
+  }
+
+  const downloadDecharge = async (expressionBesoinId: string) => {
+    setDownloadingDechargeId(expressionBesoinId)
+    try {
+      const { data } = await axiosInstance.get(`expression-besoin/${expressionBesoinId}/decharge.pdf`,
+        { responseType: 'blob' })
+      saveAs(data, `decharge_${expressionBesoinId}.pdf`)
+    } catch {
+      toast.current?.show({ severity: 'error', summary: 'Erreur', detail: 'Téléchargement de la décharge impossible' })
+    } finally {
+      setDownloadingDechargeId(null)
     }
   }
 
@@ -164,6 +185,22 @@ export default function CaisseAvancePage() {
       ))}
     </div>
   )
+
+  const dechargeBody = (m: Mandatement) => {
+    if (m.annule) return null
+    const ids = m.factures.map(f => f.expressionBesoinId).filter((id): id is string => !!id)
+    if (!ids.length) return null
+    return (
+      <div className="flex flex-column gap-1 align-items-center">
+        {ids.map(id => (
+          <Button key={id} icon="pi pi-file-pdf" text rounded size="small"
+            tooltip="Télécharger la décharge de l'expression de besoin"
+            loading={downloadingDechargeId === id}
+            onClick={() => downloadDecharge(id)} />
+        ))}
+      </div>
+    )
+  }
 
   const motifsBody = (m: Mandatement) => (
     <div className="flex flex-column gap-1">
@@ -232,6 +269,38 @@ export default function CaisseAvancePage() {
     </span>
   )
 
+  const statutBody = (m: Mandatement) => (
+    m.annule
+      ? <Tag severity="danger" value="Annulé" />
+      : <Tag severity="success" value="Actif" />
+  )
+
+  const confirmAnnuler = (m: Mandatement) => {
+    confirmDialog({
+      message: `Annuler ce mandatement ? Le montant décaissé (${fmt((m.montantDecaisse ?? 0) + (m.reliquatPaye && m.modePaiementReliquat === 'ESPECES' ? (m.montantReliquat ?? 0) : 0))}) sera restitué à la caisse si réglé en espèces. Cette action est irréversible.`,
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Annuler le mandatement',
+      acceptClassName: 'p-button-danger',
+      rejectLabel: 'Retour',
+      accept: async () => {
+        try {
+          await annulerMandatement(m.id)
+          toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Mandatement annulé', life: 4000 })
+        } catch {
+          toast.current?.show({ severity: 'error', summary: 'Erreur', detail: "Annulation impossible", life: 4000 })
+        }
+      },
+    })
+  }
+
+  const annulerBody = (m: Mandatement) => (
+    !m.annule && peutAnnulerMandatement && (
+      <Button icon="pi pi-times-circle" label="Annuler" severity="danger" size="small" outlined
+        loading={annulerLoadingId === m.id} onClick={() => confirmAnnuler(m)} />
+    )
+  )
+
   return (
     <PageShell
       icon="pi-wallet"
@@ -252,6 +321,7 @@ export default function CaisseAvancePage() {
       ) : undefined}
     >
       <Toast ref={toast} />
+      <ConfirmDialog />
 
       {/* Filtre période — s'applique aux mandatements et approvisionnements (écran + Excel) */}
       <div className="etp-card flex flex-wrap align-items-end gap-3 px-4 py-3">
@@ -262,13 +332,13 @@ export default function CaisseAvancePage() {
         {periodeType !== 'TOUTES' && (
           <div>
             <label className="block text-sm text-color-secondary mb-1">Année</label>
-            <Dropdown value={periodeAnnee} options={ANNEE_OPTIONS} onChange={e => setPeriodeAnnee(e.value)} />
+            <Dropdown filter value={periodeAnnee} options={ANNEE_OPTIONS} onChange={e => setPeriodeAnnee(e.value)} />
           </div>
         )}
         {periodeType === 'MOIS' && (
           <div>
             <label className="block text-sm text-color-secondary mb-1">Mois</label>
-            <Dropdown value={periodeMois} options={MOIS_OPTIONS} onChange={e => setPeriodeMois(e.value)} />
+            <Dropdown filter value={periodeMois} options={MOIS_OPTIONS} onChange={e => setPeriodeMois(e.value)} />
           </div>
         )}
         {periodeType === 'SEMAINE' && (
@@ -296,7 +366,14 @@ export default function CaisseAvancePage() {
       )}
 
       {alerteSolde && !caisseVide && (
-        <Message severity="warn" className="w-full mb-3" text={`Solde faible — en dessous de ${fmt(SEUIL_ALERTE)}`} />
+        <Message severity="warn" className="w-full mb-3" content={
+          <div className="p-2">
+            Solde faible — en dessous de {fmt(SEUIL_ALERTE)}
+            {caisse?.dateDepuisSeuilBas && (
+              <> depuis le <strong>{new Date(caisse.dateDepuisSeuilBas).toLocaleDateString('fr-FR')}</strong></>
+            )}
+          </div>
+        } />
       )}
 
       {error && <Message severity="error" className="w-full mb-3" text={error} />}
@@ -355,8 +432,8 @@ export default function CaisseAvancePage() {
               header={
                 <TableToolbar icon="pi-list" title="Mandatements" subtitle={`${filtered.length} mandatement(s) affiché(s)`}
                   search={search} onSearch={setSearch} searchPlaceholder="Rechercher par numéro ou motif…">
-                  <Dropdown value={filterType} options={TYPE_OPTIONS} onChange={e => setFilterType(e.value)} />
-                  <Dropdown value={filterMode} options={MODE_OPTIONS} onChange={e => setFilterMode(e.value)} />
+                  <Dropdown filter value={filterType} options={TYPE_OPTIONS} onChange={e => setFilterType(e.value)} />
+                  <Dropdown filter value={filterMode} options={MODE_OPTIONS} onChange={e => setFilterMode(e.value)} />
                   <Button label="Exporter" icon="pi pi-file-excel" outlined
                     loading={exportingMandatements} onClick={exportMandatements} />
                 </TableToolbar>
@@ -372,6 +449,9 @@ export default function CaisseAvancePage() {
               <Column header="Bénéficiaire" body={beneficiairesBody} />
               <Column header="Pièces & PDF" body={piecesBody} align="center" alignHeader="center" />
               <Column header="Date" body={dateBody} />
+              <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
+              {peutAnnulerMandatement && <Column header="Actions" body={annulerBody} align="center" alignHeader="center" />}
+              {peutDecharge && <Column header="Décharge" body={dechargeBody} align="center" alignHeader="center" />}
             </DataTable>
           </div>
         </TabPanel>

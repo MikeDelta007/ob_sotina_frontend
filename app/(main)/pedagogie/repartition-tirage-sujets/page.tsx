@@ -1820,7 +1820,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-6">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 id="profil"
                                                 name="profil"
                                                 value={formik.values.profil}
@@ -2096,7 +2096,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-4">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 disabled={isAdmin}
                                                 id="profil"
                                                 name="profil"
@@ -2238,7 +2238,7 @@ const CalendarDemo = () => {
                                             <div className="field grid">
                                                 <label className="col-4 mb-0">Groupe</label>
                                                 <div className="col-5">
-                                                    <Dropdown
+                                                    <Dropdown filter
                                                         value={groupe}
                                                         optionLabel="label"
                                                         optionValue="value"
@@ -2287,7 +2287,7 @@ const CalendarDemo = () => {
                                 <div className="field grid">
                                     <label className="col-4 mb-0">Groupe</label>
                                     <div className="col-5">
-                                        <Dropdown
+                                        <Dropdown filter
                                             value={groupe}
                                             optionLabel="label"
                                             optionValue="value"
@@ -2301,7 +2301,7 @@ const CalendarDemo = () => {
                                 <div className="field grid">
                                     <label className="col-4 mb-0">Session</label>
                                     <div className="col-5">
-                                        <Dropdown
+                                        <Dropdown filter
                                             value={session}
                                             optionLabel="label"
                                             optionValue="value"
@@ -2330,7 +2330,7 @@ const CalendarDemo = () => {
                                 <div className="field grid">
                                     <label className="col-4 mb-0">Session</label>
                                     <div className="col-5">
-                                        <Dropdown
+                                        <Dropdown filter
                                             value={session}
                                             optionLabel="label"
                                             optionValue="value"
@@ -2377,7 +2377,7 @@ const CalendarDemo = () => {
                                             <div className="field grid">
                                                 <label className="col-4 mb-0">Session</label>
                                                 <div className="col-5">
-                                                    <Dropdown
+                                                    <Dropdown filter
                                                         value={session}
                                                         optionLabel="label"
                                                         optionValue="value"

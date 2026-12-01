@@ -5,6 +5,7 @@ import { Column } from 'primereact/column'
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'
 import { DataTable } from 'primereact/datatable'
 import { Dialog } from 'primereact/dialog'
+import { Dropdown } from 'primereact/dropdown'
 import { InputSwitch } from 'primereact/inputswitch'
 import { InputText } from 'primereact/inputtext'
 import { Message } from 'primereact/message'
@@ -125,6 +126,31 @@ export function Tableau<T>({ lignes, colonnes, recherche, vide, chargement, ente
         ))}
       </DataTable>
     </div>
+  )
+}
+
+// Sélecteur unique avec recherche (listes longues, ex. 400+ villes) : Dropdown PrimeReact filtrable.
+// `optionsDesactivees` : valeurs visibles mais non sélectionnables (ex. ville déjà choisie).
+export function SelectionUnique({ options, valeur, onChange, placeholder, optionsDesactivees }: {
+  options: { label: string; value: string }[]
+  valeur: string
+  onChange: (v: string) => void
+  placeholder: string
+  optionsDesactivees?: string[]
+}) {
+  const opts = options.map(o => ({ ...o, label: o.label || '—', disabled: optionsDesactivees?.includes(o.value) }))
+  return (
+    <Dropdown value={valeur || null} onChange={e => onChange(e.value ?? '')} options={opts} optionDisabled="disabled"
+      filter filterPlaceholder="Rechercher…" emptyFilterMessage="Aucun résultat" placeholder={placeholder} className="w-full" />
+  )
+}
+
+// Sélecteur multiple avec recherche : MultiSelect PrimeReact (pastilles des éléments choisis).
+export function SelectionMultiple({ options, valeur, onChange, placeholder }:
+  { options: { label: string; value: string }[]; valeur: string[]; onChange: (v: string[]) => void; placeholder: string }) {
+  return (
+    <MultiSelect value={valeur} onChange={e => onChange(e.value)} options={options.map(o => ({ ...o, label: o.label ?? '' }))}
+      display="chip" filter placeholder={placeholder} className="w-full" />
   )
 }
 

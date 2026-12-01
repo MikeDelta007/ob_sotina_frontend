@@ -7,6 +7,7 @@ import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
 import { InputSwitch } from 'primereact/inputswitch'
+import SwitchVertRouge from '@/components/SwitchVertRouge'
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'
 import { Dialog } from 'primereact/dialog'
 import { Dropdown } from 'primereact/dropdown'
@@ -40,7 +41,7 @@ function PersonnelContent() {
   const {
     allChauffeurs, allDivisions, allFonctions, loading, error,
     fetchAllChauffeurs, fetchAllDivisions, fetchAllFonctions,
-    createChauffeur, updateChauffeur, deleteChauffeur, importPersonnels, clearError,
+    createChauffeur, updateChauffeur, setChauffeurActif, importPersonnels, clearError,
   } = usePersonnelStore()
   const { banques, fetchBanques } = useBanqueStore()
   const { validateBankFields } = useBankValidation()
@@ -105,15 +106,11 @@ function PersonnelContent() {
     setCodeBank(selected?.codeBanque ?? '')
   }
 
-  // Le matricule reste facultatif (le personnel d'appui n'en a pas) ; tous les autres champs,
-  // y compris les coordonnées bancaires, sont obligatoires.
+  // Le matricule et les coordonnées bancaires restent facultatifs (le personnel d'appui n'en a
+  // pas toujours) — seul leur format est vérifié quand ils sont renseignés.
   const bankErrors: { bank?: string; code_bank?: string; code_agc?: string; num_compte?: string; key_rib?: string } = validateBankFields({
     code_bank: codeBank, code_agc: codeAgc, num_compte: numCompte, key_rib: keyRib,
   })
-  if (!bank.trim()) bankErrors.bank = 'La banque est obligatoire'
-  if (!bankErrors.code_agc && !codeAgc.trim()) bankErrors.code_agc = 'Le code agence est obligatoire'
-  if (!bankErrors.num_compte && !numCompte.trim()) bankErrors.num_compte = 'Le numéro de compte est obligatoire'
-  if (!bankErrors.key_rib && !keyRib.trim()) bankErrors.key_rib = 'La clé RIB est obligatoire'
   const hasBankErrors = Object.keys(bankErrors).length > 0
 
   const fieldErrors = {
@@ -143,17 +140,6 @@ function PersonnelContent() {
     } catch { /* error déjà affiché via le store */ }
   }
 
-  const confirmDelete = (p: Chauffeur) => {
-    confirmDialog({
-      message: `Désactiver "${p.firstname} ${p.lastname}" ?`,
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Désactiver',
-      rejectLabel: 'Annuler',
-      accept: () => deleteChauffeur(p.id),
-    })
-  }
-
   const doImport = async () => {
     if (!importFile) return
     setImporting(true)
@@ -169,19 +155,14 @@ function PersonnelContent() {
   const divisionBody = (p: Chauffeur) => p.division?.libelle || '—'
   const fonctionBody = (p: Chauffeur) => p.fonction?.libelle || '—'
   const typeBody = (p: Chauffeur) => p.typePersonnel ? fmtTypePersonnel(p.typePersonnel) : '—'
+  // Activation / désactivation depuis la liste : interrupteur + confirmation (setChauffeurActif).
   const actifBody = (p: Chauffeur) => (
     <BasculeConfirmee value={p.actif} libelle={`la fiche de « ${p.firstname} ${p.lastname} »`}
-      onChange={actif => updateChauffeur(p.id, {
-        firstname: p.firstname, lastname: p.lastname, phone: p.phone ?? '', email: p.email ?? '', matricule: p.matricule ?? '',
-        civilite: p.civilite ?? null, division: p.division ?? null, fonction: p.fonction ?? null, typePersonnel: p.typePersonnel ?? null,
-        bank: p.bank ?? '', code_bank: p.code_bank ?? '', code_agc: p.code_agc ?? '', num_compte: p.num_compte ?? '', key_rib: p.key_rib ?? '',
-        actif,
-      })} />
+      onChange={actif => setChauffeurActif(p.id, actif)} />
   )
   const actionsBody = (p: Chauffeur) => (
     <div className="flex justify-content-center gap-2">
       <Button icon="pi pi-pencil" text size="small" tooltip="Modifier" tooltipOptions={{ position: 'top' }} onClick={() => openEdit(p)} />
-      {p.actif && <Button icon="pi pi-trash" text severity="danger" size="small" tooltip="Supprimer" tooltipOptions={{ position: 'top' }} onClick={() => confirmDelete(p)} />}
     </div>
   )
 
@@ -246,7 +227,7 @@ function PersonnelContent() {
                 <InputText value={email} onChange={e => setEmail(e.target.value)} onBlur={() => markTouched('email')} className="w-full" />
               </FormField>
               <FormField label="Civilité" required error={shouldShowError('civilite') ? fieldErrors.civilite : undefined}>
-                <Dropdown value={civilite} onChange={e => setCivilite(e.value)} onBlur={() => markTouched('civilite')} options={civiliteOptions} placeholder="Civilité" className="w-full" />
+                <Dropdown filter value={civilite} onChange={e => setCivilite(e.value)} onBlur={() => markTouched('civilite')} options={civiliteOptions} placeholder="Civilité" className="w-full" />
               </FormField>
               <FormField label="Matricule" hint="Optionnel" error={shouldShowError('matricule') ? fieldErrors.matricule : undefined}>
                 <InputText value={matricule} onChange={e => setMatricule(e.target.value)} onBlur={() => markTouched('matricule')} className="w-full" />
@@ -257,14 +238,14 @@ function PersonnelContent() {
           <FormSection title="Affectation">
             <div className="ui-form-grid cols-2">
               <FormField label="Type" required>
-                <Dropdown value={typePersonnel} onChange={e => setTypePersonnel(e.value)} options={typePersonnelOptions} placeholder="Type" className="w-full" />
+                <Dropdown filter value={typePersonnel} onChange={e => setTypePersonnel(e.value)} options={typePersonnelOptions} placeholder="Type" className="w-full" />
               </FormField>
               <FormField label="Division" required>
-                <Dropdown value={divisionId} onChange={e => setDivisionId(e.value)} options={allDivisions}
+                <Dropdown filter value={divisionId} onChange={e => setDivisionId(e.value)} options={allDivisions}
                   optionLabel="libelle" optionValue="id" placeholder="Division" className="w-full" />
               </FormField>
               <FormField label="Fonction" required>
-                <Dropdown value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
+                <Dropdown filter value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
                   optionLabel="libelle" optionValue="id" placeholder="Fonction" className="w-full" />
               </FormField>
               {editing && (
@@ -278,20 +259,20 @@ function PersonnelContent() {
 
           <FormSection title="Coordonnées bancaires">
             <div className="ui-form-grid cols-3">
-              <FormField label="Banque" required error={shouldShowError('bank') ? bankErrors.bank : undefined}>
+              <FormField label="Banque" hint="Optionnel" error={shouldShowError('bank') ? bankErrors.bank : undefined}>
                 <Dropdown value={selectedBanque} onChange={e => handleBanqueChange(e.value)} onBlur={() => markTouched('bank')}
                   options={banques} optionLabel="name" filter showClear placeholder="Choisir une banque" className="w-full" />
               </FormField>
-              <FormField label="Code banque" required>
+              <FormField label="Code banque" hint="Optionnel">
                 <InputText value={codeBank} readOnly disabled placeholder="Déduit de la banque sélectionnée" className="w-full" />
               </FormField>
-              <FormField label="Code agence" required error={shouldShowError('code_agc') ? bankErrors.code_agc : undefined}>
+              <FormField label="Code agence" hint="Optionnel" error={shouldShowError('code_agc') ? bankErrors.code_agc : undefined}>
                 <InputText value={codeAgc} onChange={e => setCodeAgc(e.target.value)} onBlur={() => markTouched('code_agc')} keyfilter="num" maxLength={5} className="w-full" />
               </FormField>
-              <FormField label="N° compte" required error={shouldShowError('num_compte') ? bankErrors.num_compte : undefined}>
+              <FormField label="N° compte" hint="Optionnel" error={shouldShowError('num_compte') ? bankErrors.num_compte : undefined}>
                 <InputText value={numCompte} onChange={e => setNumCompte(e.target.value)} onBlur={() => markTouched('num_compte')} keyfilter="num" maxLength={12} className="w-full" />
               </FormField>
-              <FormField label="Clé RIB" required error={shouldShowError('key_rib') ? bankErrors.key_rib : undefined}>
+              <FormField label="Clé RIB" hint="Optionnel" error={shouldShowError('key_rib') ? bankErrors.key_rib : undefined}>
                 <InputText value={keyRib} onChange={e => setKeyRib(e.target.value)} onBlur={() => markTouched('key_rib')} keyfilter="num" maxLength={2} className="w-full" />
               </FormField>
             </div>
@@ -313,10 +294,11 @@ function PersonnelContent() {
         <div className="flex flex-column gap-3">
           <p className="m-0 text-sm text-color-secondary">
             Les colonnes sont détectées par leur nom d&apos;en-tête (peu importe l&apos;ordre) : Prénom(s), Nom,
-            Téléphone (ou Contact), Email, Division (ou Service), Fonction — obligatoires. Matricule, Civilité,
+            Téléphone (ou Contact), Division (ou Service), Fonction — obligatoires. Matricule, Email, Civilité,
             Type de personnel — optionnels (absents d&apos;un export classique, à ajouter si besoin). Division et
-            Fonction sont créées automatiquement si leur libellé n&apos;existe pas encore. Matricule (si renseigné),
-            email et téléphone doivent être uniques — doublons et lignes incomplètes ignorés.
+            Fonction sont créées automatiquement si leur libellé n&apos;existe pas encore. Le téléphone sert de
+            clé : si une fiche existe déjà avec ce téléphone, elle est mise à jour au lieu d&apos;être réimportée
+            en double ; sinon une nouvelle fiche est créée. Lignes incomplètes ignorées.
           </p>
           <FileUpload mode="basic" accept=".xls,.xlsx" customUpload auto={false} chooseLabel="Choisir un fichier Excel"
             onSelect={(e: FileUploadSelectEvent) => setImportFile(e.files[0] ?? null)} />

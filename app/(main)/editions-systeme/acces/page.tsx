@@ -5,6 +5,7 @@ import { Column } from 'primereact/column';
 import { DataTable } from 'primereact/datatable';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
+import SwitchVertRouge from '@/components/SwitchVertRouge';
 import { Rating } from 'primereact/rating';
 import { Toast } from 'primereact/toast';
 import { Toolbar } from 'primereact/toolbar';
@@ -82,6 +83,11 @@ const CalendarDemo = () => {
     const [deleteProductDialog, setDeleteProductDialog] = useState(false);
     const [supprimerDialog, setSupprimerDialog] = useState(false);
     const [desactiveAccessDialog, setDesactiveAccessDialog] = useState(false);
+    const [nouvelEtatCompte, setNouvelEtatCompte] = useState(false);
+    // Utilitaire de TEST uniquement — réinitialise tous les mots de passe. Désactivé (commenté)
+    // en dehors des sessions de test — ne jamais réactiver en production.
+    // const [reinitTousDialog, setReinitTousDialog] = useState(false);
+    // const [reinitLoading, setReinitLoading] = useState(false);
     const [deleteProductsDialog, setDeleteProductsDialog] = useState(false);
     const [product, setProduct] = useState(emptyProduct);
     const [selectedProducts, setSelectedProducts] = useState(null);
@@ -211,6 +217,24 @@ const CalendarDemo = () => {
         setDesactiveAccessDialog(false);
     };
 
+    // Utilitaire de TEST uniquement. Désactivé (commenté) en dehors des sessions de test.
+    // const hideReinitTousDialog = () => {
+    //     setReinitTousDialog(false);
+    // };
+    //
+    // const reinitialiserTousLesMotsDePasse = async () => {
+    //     setReinitLoading(true);
+    //     try {
+    //         const message = await ParametrageService.reinitialiserTousLesMotsDePasse(MOT_DE_PASSE_PAR_DEFAUT);
+    //         toast.current.show({ severity: 'success', summary: 'Office du Bac', detail: message ?? 'Mots de passe réinitialisés', life: 4000 });
+    //     } catch (error) {
+    //         toast.current.show({ severity: 'error', summary: 'Office du Bac', detail: 'Erreur lors de la réinitialisation des mots de passe', life: 4000 });
+    //     } finally {
+    //         setReinitLoading(false);
+    //         setReinitTousDialog(false);
+    //     }
+    // };
+
     const hideDeleteProductsDialog = () => {
         setDeleteProductsDialog(false);
     };
@@ -335,6 +359,7 @@ const CalendarDemo = () => {
     };
 
     const editProduct4 = (acces) => {
+        setNouvelEtatCompte(!acces.state_account);
         setDesactiveAccessDialog(true);
         const accesFormatted4 = {...acces};
         formik.setValues(accesFormatted4);
@@ -396,18 +421,13 @@ const CalendarDemo = () => {
         console.log('DELETE');
         try 
         {
-            const response = await ParametrageService.desactiveUser(id_user, true);
-            console.log('✅ Candidat mis à jour:', response);
-            setMessage('Candidat supprimé avec succès');
+            const response = await ParametrageService.desactiveUser(id_user, nouvelEtatCompte);
+            console.log('✅ Statut du compte mis à jour:', response);
+            setDesactiveAccessDialog(false);
+            loadData();
 
-            if (response)
-            {
-                toast.current.show({ severity: 'success', summary: 'Office du Bac', detail: 'Compte réactivé avec succés', life: 4000 });
-            }
-            else
-            {
-                toast.current.show({ severity: 'warn', summary: 'Office du Bac', detail: 'Compte désactivé avec succés', life: 4000 });
-            }
+            toast.current.show({ severity: 'success', summary: 'Office du Bac',
+                detail: nouvelEtatCompte ? 'Compte activé avec succès' : 'Compte désactivé avec succès', life: 4000 });
             
             resetForm();
         } 
@@ -525,14 +545,24 @@ const CalendarDemo = () => {
         return (
             <div className="flex align-items-center justify-content-start gap-3 my-2">
                 {/* Boutons */}
-                <Button 
+                <Button
                     size="small"
-                    severity="success" 
-                    label="Créer un nouvel accès" 
-                    icon="pi pi-plus" 
-                    onClick={openNew} 
+                    severity="success"
+                    label="Créer un nouvel accès"
+                    icon="pi pi-plus"
+                    onClick={openNew}
                 />
-               
+
+                {/* Utilitaire de TEST uniquement. Désactivé (commenté) en dehors des sessions de test.
+                <Button
+                    size="small"
+                    severity="warning"
+                    label="Réinitialiser tous les mots de passe (TEST)"
+                    icon="pi pi-replay"
+                    onClick={() => setReinitTousDialog(true)}
+                />
+                */}
+
                 {/* <Button 
                     size="small"
                     severity="warning" 
@@ -648,7 +678,6 @@ const CalendarDemo = () => {
             />
         );
     }
-
 
     const header = (
         <div className="flex flex-column md:flex-row md:justify-content-end md:align-items-center">
@@ -1024,7 +1053,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-6">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 id="profil"
                                                 name="profil"
                                                 value={formik.values.profil}
@@ -1100,7 +1129,7 @@ const CalendarDemo = () => {
                                     <div className="formgrid grid">
                                         <div className="field col-12">
                                             <label className="block text-sm font-medium mb-1">Rôles supplémentaires</label>
-                                            <MultiSelect
+                                            <MultiSelect filter
                                                 value={formik.values.droitsSupplementaires ?? []}
                                                 onChange={(e) => formik.setFieldValue('droitsSupplementaires', e.value)}
                                                 options={DROITS_SUPPLEMENTAIRES}
@@ -1250,7 +1279,7 @@ const CalendarDemo = () => {
 
                                         <div className="field col-4">
                                             <label htmlFor="quantity"><span className="text-red-600">*</span> Choisissez un profil</label>
-                                            <Dropdown
+                                            <Dropdown filter
                                                 disabled={isAdmin}
                                                 id="profil"
                                                 name="profil"
@@ -1268,7 +1297,7 @@ const CalendarDemo = () => {
                                     <div className="formgrid grid">
                                         <div className="field col-12">
                                             <label className="block text-sm font-medium mb-1">Rôles supplémentaires</label>
-                                            <MultiSelect
+                                            <MultiSelect filter
                                                 value={formik2.values.droitsSupplementaires ?? []}
                                                 onChange={(e) => formik2.setFieldValue('droitsSupplementaires', e.value)}
                                                 options={DROITS_SUPPLEMENTAIRES}
@@ -1323,14 +1352,32 @@ const CalendarDemo = () => {
                                 <div className="flex align-items-center justify-content-center">
                                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color:'red' }} />
                                     <span>
-                                        Êtes-vous sûr de vouloir modifier le statut du compte <br /><b>{formik.values.login}</b> ?<br />
+                                        Êtes-vous sûr de vouloir {nouvelEtatCompte ? 'activer' : 'désactiver'} le compte <br /><b>{formik.values.login}</b> ?<br />
                                     </span>
                                 </div>
                             </form>
                         </Dialog>
 
-                        <Dialog 
-                            visible={getResultDialog} 
+                        {/* Utilitaire de TEST uniquement. Désactivé (commenté) en dehors des sessions de test.
+                        <Dialog visible={reinitTousDialog} style={{ width: '550px' }} header="Réinitialisation des mots de passe (TEST)" modal
+                            footer={
+                                <>
+                                    <Button label="Confirmer" icon="pi pi-check" text loading={reinitLoading} onClick={reinitialiserTousLesMotsDePasse} />
+                                    <Button label="Annuler" icon="pi pi-times" text onClick={hideReinitTousDialog} disabled={reinitLoading} />
+                                </>
+                            } onHide={hideReinitTousDialog}>
+                            <div className="flex align-items-center justify-content-center">
+                                <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'orange' }} />
+                                <span>
+                                    Confirmer la réinitialisation pour tous les comptes ({MOT_DE_PASSE_PAR_DEFAUT}) ?<br />
+                                    Utilitaire de test uniquement.
+                                </span>
+                            </div>
+                        </Dialog>
+                        */}
+
+                        <Dialog
+                            visible={getResultDialog}
                             style={{ width: '600px' }} 
                             header="Création de comptes pour les Agents de Saisie" 
                             modal 

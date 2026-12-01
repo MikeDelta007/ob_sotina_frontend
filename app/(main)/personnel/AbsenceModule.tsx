@@ -3,7 +3,7 @@ import { aUnDesRoles } from '@/app/rolesUtilisateur'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { saveAs } from 'file-saver'
 import ProtectedRoute from '@/layout/ProtectedRoute'
-import { PageShell, TableToolbar } from '../components/ui/PageShell'
+import { PageShell, StatusBadge, TableToolbar } from '../components/ui/PageShell'
 import CaseACocher from '../components/ui/CaseACocher'
 import EtapesValidation, { type EtapeValidation } from '../components/ui/EtapesValidation'
 import { UserContext } from '@/app/userContext'
@@ -32,6 +32,7 @@ const statutSeverity: Record<StatutAbsence, 'warning' | 'success' | 'danger' | '
   EN_ATTENTE_DIRECTEUR: 'warning',
   VALIDEE: 'success',
   REJETEE: 'danger',
+  ANNULEE: 'danger',
 }
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -64,8 +65,10 @@ const etapesBody = (d: DemandeAbsence) => {
 
 function MesDemandesTab({ type }: { type: TypeAbsence }) {
   const toast = useRef<Toast>(null)
-  const { mesDemandes, loading, error, fetchMesDemandes, creer, clearError } = useAbsenceStore()
+  const { user } = useContext(UserContext)
+  const { mesDemandes, loading, actionLoadingId, error, fetchMesDemandes, creer, modifier, supprimer, clearError } = useAbsenceStore()
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [editing, setEditing] = useState<DemandeAbsence | null>(null)
   const [dateDebut, setDateDebut] = useState<Date | null>(null)
   const [dateFin, setDateFin] = useState<Date | null>(null)
   const [motif, setMotif] = useState('')
@@ -106,9 +109,42 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
   useEffect(() => { chargerSolde(beneficiaireMoiMeme, beneficiaireId) }, [type])
 
   const openCreate = () => {
+    setEditing(null)
     setDateDebut(null); setDateFin(null); setMotif(''); setBeneficiaireMoiMeme(true); setBeneficiaireId(''); clearError()
     chargerSolde(true, '')
     setDialogOpen(true)
+  }
+
+  // Modification/suppression réservées au créateur de la demande, tant qu'aucun validateur
+  // (chef, CSA, Directeur) ne s'est encore prononcé — même règle que côté backend.
+  const peutModifier = (d: DemandeAbsence) =>
+    d.creePar === user?.login && !d.validationChef && !d.rejetChef && !d.validationCsa && !d.rejetCsa && !d.validationDirecteur
+
+  const openEdit = (d: DemandeAbsence) => {
+    setEditing(d)
+    const moiMeme = d.demandeurId === user?.personnel?.id
+    setDateDebut(new Date(d.dateDebut)); setDateFin(new Date(d.dateFin)); setMotif(d.motif ?? '')
+    setBeneficiaireMoiMeme(moiMeme); setBeneficiaireId(moiMeme ? '' : d.demandeurId)
+    clearError()
+    chargerSolde(moiMeme, moiMeme ? '' : d.demandeurId)
+    setDialogOpen(true)
+  }
+
+  const confirmSupprimer = (d: DemandeAbsence) => {
+    confirmDialog({
+      message: `Confirmez-vous la suppression de cette demande ?`,
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Supprimer',
+      acceptClassName: 'p-button-danger',
+      rejectLabel: 'Annuler',
+      accept: async () => {
+        try {
+          await supprimer(d.id, type)
+          toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande supprimée', life: 4000 })
+        } catch { /* error déjà affiché via le store */ }
+      },
+    })
   }
 
   const basculerMoiMeme = (moiMeme: boolean) => {
@@ -144,11 +180,17 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
   const submit = async () => {
     if (!dateDebut || !dateFin || !motifValide || !beneficiaireValide || depasseSolde) return
     try {
-      await creer({
+      const payload = {
         type, dateDebut: toIso(dateDebut), dateFin: toIso(dateFin), motif: motif.trim(),
         beneficiaireId: beneficiaireMoiMeme ? undefined : beneficiaireId,
-      })
-      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande envoyée avec succès', life: 4000 })
+      }
+      if (editing) {
+        await modifier(editing.id, payload)
+        toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande modifiée avec succès', life: 4000 })
+      } else {
+        await creer(payload)
+        toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande envoyée avec succès', life: 4000 })
+      }
       setDialogOpen(false)
       chargerSolde(beneficiaireMoiMeme, beneficiaireId)
     } catch { /* error déjà affiché via le store */ }
@@ -158,10 +200,21 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
   const dateBody = (d: DemandeAbsence) => (
     <span>{new Date(d.dateDebut).toLocaleDateString('fr-FR')} → {new Date(d.dateFin).toLocaleDateString('fr-FR')}</span>
   )
+  const actionsBody = (d: DemandeAbsence) => {
+    if (!peutModifier(d)) return null
+    return (
+      <div className="flex gap-2 justify-content-center">
+        <Button icon="pi pi-pencil" rounded outlined size="small" onClick={() => openEdit(d)} />
+        <Button icon="pi pi-trash" rounded outlined severity="danger" size="small"
+          loading={actionLoadingId === d.id} onClick={() => confirmSupprimer(d)} />
+      </div>
+    )
+  }
 
   return (
     <div>
       <Toast ref={toast} />
+      <ConfirmDialog />
 
       <div className="etp-card">
         <DataTable className="etp-list" value={mesDemandes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
@@ -180,15 +233,20 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
           {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
           <Column header="Statut" body={statutBody} />
           <Column header="Étapes" body={etapesBody} />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
         </DataTable>
       </div>
 
-      <Dialog header={type === 'CONGE' ? 'Nouvelle demande de congés' : "Nouvelle demande d'autorisation d'absence"} visible={dialogOpen}
+      <Dialog header={
+        editing
+          ? (type === 'CONGE' ? 'Modifier la demande de congés' : "Modifier la demande d'autorisation d'absence")
+          : (type === 'CONGE' ? 'Nouvelle demande de congés' : "Nouvelle demande d'autorisation d'absence")
+      } visible={dialogOpen}
         onHide={() => setDialogOpen(false)} style={{ width: '30rem' }} draggable={false}
         footer={
           <div className="flex gap-2">
             <Button label="Annuler" outlined className="flex-1" onClick={() => setDialogOpen(false)} />
-            <Button label={loading ? 'Envoi…' : 'Envoyer'} className="flex-1" loading={loading}
+            <Button label={loading ? 'Envoi…' : (editing ? 'Enregistrer' : 'Envoyer')} className="flex-1" loading={loading}
               disabled={!dateDebut || !dateFin || !motifValide || !beneficiaireValide || depasseSolde} onClick={submit} />
           </div>
         }>
@@ -225,7 +283,7 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
           {type === 'AUTORISATION' && (
             <div className="field">
               <label className="block text-sm font-medium mb-1">Motif</label>
-              <Dropdown value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+              <Dropdown filter value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
                 optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
             </div>
           )}
@@ -238,17 +296,101 @@ function MesDemandesTab({ type }: { type: TypeAbsence }) {
 
 function AValiderTab({ type, pourAgentsDuChef = false }: { type: TypeAbsence; pourAgentsDuChef?: boolean }) {
   const toast = useRef<Toast>(null)
+  const { user } = useContext(UserContext)
   const {
     aValider, demandesDeMesAgents, loading, actionLoadingId, error,
-    fetchAValider, fetchDemandesDeMesAgents, valider, rejeter, clearError,
+    fetchAValider, fetchDemandesDeMesAgents, valider, rejeter, modifier, supprimer, definirSuppleant, clearError,
   } = useAbsenceStore()
   const [rejetDialogFor, setRejetDialogFor] = useState<DemandeAbsence | null>(null)
   const [motifRejet, setMotifRejet] = useState('')
   const [globalFilter, setGlobalFilter] = useState('')
 
+  // Un chef de service ne désigne le suppléant de ses agents que depuis cette vue (ses propres
+  // agents, déjà chargés dans `agents` via personnel/mes-agents) — jamais depuis "Qui est en
+  // congé", vue globale réservée au CSA/Directeur.
+  const [suppleantCible, setSuppleantCible] = useState<DemandeAbsence | null>(null)
+  const [suppleantId, setSuppleantId] = useState('')
+
+  // Un chef peut corriger ou supprimer une demande qu'il a lui-même saisie pour l'un de ses
+  // agents (vue "Demandes de mes agents"), tant qu'aucune validation n'a encore eu lieu —
+  // distinct de "Mes demandes", réservée à ce qui le concerne lui en tant que bénéficiaire.
+  const [editing, setEditing] = useState<DemandeAbsence | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dateDebut, setDateDebut] = useState<Date | null>(null)
+  const [dateFin, setDateFin] = useState<Date | null>(null)
+  const [motif, setMotif] = useState('')
+  const [soldeConges, setSoldeConges] = useState<number | null>(null)
+  const [motifsOptions, setMotifsOptions] = useState<{ id: string; libelle: string }[]>([])
+  const [agents, setAgents] = useState<Agent[]>([])
+  const [beneficiaireId, setBeneficiaireId] = useState('')
+
   const demandes = pourAgentsDuChef ? demandesDeMesAgents : aValider
 
   useEffect(() => { pourAgentsDuChef ? fetchDemandesDeMesAgents(type) : fetchAValider(type) }, [type, pourAgentsDuChef])
+
+  useEffect(() => {
+    if (!pourAgentsDuChef) return
+    if (type === 'AUTORISATION') {
+      axiosInstance.get('demande-absence/motifs').then(({ data }) => setMotifsOptions(data)).catch(() => {})
+    }
+    axiosInstance.get('personnel/mes-agents').then(({ data }) => setAgents(data)).catch(() => setAgents([]))
+  }, [type, pourAgentsDuChef])
+
+  const peutModifier = (d: DemandeAbsence) =>
+    pourAgentsDuChef && d.creePar === user?.login
+    && !d.validationChef && !d.rejetChef && !d.validationCsa && !d.rejetCsa && !d.validationDirecteur
+
+  const openEdit = (d: DemandeAbsence) => {
+    setEditing(d)
+    setDateDebut(new Date(d.dateDebut)); setDateFin(new Date(d.dateFin)); setMotif(d.motif ?? '')
+    setBeneficiaireId(d.demandeurId)
+    clearError()
+    const agent = agents.find(a => a.id === d.demandeurId)
+    setSoldeConges(agent?.soldeDisponible ?? agent?.soldeConges ?? null)
+    setDialogOpen(true)
+  }
+
+  const confirmSupprimer = (d: DemandeAbsence) => {
+    confirmDialog({
+      message: 'Confirmez-vous la suppression de cette demande ?',
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Supprimer',
+      acceptClassName: 'p-button-danger',
+      rejectLabel: 'Annuler',
+      accept: async () => {
+        try {
+          await supprimer(d.id, type)
+          toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande supprimée', life: 4000 })
+        } catch { /* error déjà affiché via le store */ }
+      },
+    })
+  }
+
+  const choisirBeneficiaire = (id: string) => {
+    setBeneficiaireId(id); setDateDebut(null); setDateFin(null)
+    const agent = agents.find(a => a.id === id)
+    setSoldeConges(agent?.soldeDisponible ?? agent?.soldeConges ?? null)
+  }
+
+  const nombreJoursEdit = dateDebut && dateFin
+    ? Math.round((Date.UTC(dateFin.getFullYear(), dateFin.getMonth(), dateFin.getDate())
+        - Date.UTC(dateDebut.getFullYear(), dateDebut.getMonth(), dateDebut.getDate())) / 86400000) + 1
+    : 0
+  const depasseSoldeEdit = type === 'CONGE' && soldeConges != null && nombreJoursEdit > soldeConges
+  const maxDateFinEdit = type === 'CONGE' && dateDebut && soldeConges != null
+    ? new Date(dateDebut.getFullYear(), dateDebut.getMonth(), dateDebut.getDate() + (soldeConges - 1), 23, 59, 59, 999)
+    : undefined
+  const motifValideEdit = type === 'AUTORISATION' ? !!motif.trim() : true
+
+  const submitEdit = async () => {
+    if (!editing || !dateDebut || !dateFin || !motifValideEdit || !beneficiaireId || depasseSoldeEdit) return
+    try {
+      await modifier(editing.id, { type, dateDebut: toIso(dateDebut), dateFin: toIso(dateFin), motif: motif.trim(), beneficiaireId })
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande modifiée avec succès', life: 4000 })
+      setDialogOpen(false)
+    } catch { /* error déjà affiché via le store */ }
+  }
 
   const doValider = async (d: DemandeAbsence) => {
     try {
@@ -286,18 +428,47 @@ function AValiderTab({ type, pourAgentsDuChef = false }: { type: TypeAbsence; po
   )
   const statutBody = (d: DemandeAbsence) => <Tag severity={statutSeverity[d.statut]} value={fmtStatutAbsence(d.statut)} />
 
+  const peutDefinirSuppleant = (d: DemandeAbsence) => pourAgentsDuChef && type === 'CONGE' && d.statut === 'VALIDEE'
+  const ouvrirSuppleant = (d: DemandeAbsence) => { setSuppleantCible(d); setSuppleantId(d.suppleantId ?? ''); clearError() }
+  const fermerSuppleant = () => setSuppleantCible(null)
+  const enregistrerSuppleant = async () => {
+    if (!suppleantCible) return
+    try {
+      await definirSuppleant(suppleantCible.id, suppleantId || null)
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Suppléant mis à jour', life: 4000 })
+      fermerSuppleant()
+    } catch { /* error affiché dans le dialogue via le store */ }
+  }
+
   // Le chef ne peut agir que sur les demandes encore à l'étape chef (vue "Demandes de mes
   // agents", qui montre tout l'historique) ; CSA/Directeur voient déjà une liste pré-filtrée
   // sur leur propre étape (aValider), donc toujours actionnable.
   const actionsBody = (d: DemandeAbsence) => {
     const actionnable = pourAgentsDuChef ? d.statut === 'EN_ATTENTE_CHEF' : true
-    if (!actionnable) return null
+    const modifiable = peutModifier(d)
+    const suppleant = peutDefinirSuppleant(d)
+    if (!actionnable && !modifiable && !suppleant) return null
     return (
-      <div className="flex gap-2 justify-content-center">
-        <Button label="Valider" icon="pi pi-check" severity="success" size="small"
-          loading={actionLoadingId === d.id} onClick={() => confirmValider(d)} />
-        <Button label="Rejeter" icon="pi pi-times" severity="danger" size="small" outlined
-          loading={actionLoadingId === d.id} onClick={() => openRejet(d)} />
+      <div className="flex gap-2 justify-content-center flex-wrap">
+        {actionnable && (
+          <>
+            <Button label="Valider" icon="pi pi-check" severity="success" size="small"
+              loading={actionLoadingId === d.id} onClick={() => confirmValider(d)} />
+            <Button label="Rejeter" icon="pi pi-times" severity="danger" size="small" outlined
+              loading={actionLoadingId === d.id} onClick={() => openRejet(d)} />
+          </>
+        )}
+        {modifiable && (
+          <>
+            <Button icon="pi pi-pencil" rounded outlined size="small" onClick={() => openEdit(d)} />
+            <Button icon="pi pi-trash" rounded outlined severity="danger" size="small"
+              loading={actionLoadingId === d.id} onClick={() => confirmSupprimer(d)} />
+          </>
+        )}
+        {suppleant && (
+          <Button icon="pi pi-user-edit" label={d.suppleantNom ? 'Changer suppléant' : 'Désigner suppléant'} size="small" outlined
+            loading={actionLoadingId === d.id} onClick={() => ouvrirSuppleant(d)} />
+        )}
       </div>
     )
   }
@@ -316,9 +487,35 @@ function AValiderTab({ type, pourAgentsDuChef = false }: { type: TypeAbsence; po
           {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
           <Column header="Étapes" body={etapesBody} />
           <Column header="Statut" body={statutBody} />
+          {pourAgentsDuChef && type === 'CONGE' && (
+            <Column header="Suppléant" body={(d: DemandeAbsence) => d.suppleantNom
+              ? <StatusBadge tone="info" icon="pi-user">{d.suppleantNom}</StatusBadge>
+              : <span className="etp-muted">Aucun</span>} />
+          )}
           <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
         </DataTable>
       </div>
+
+      <Dialog header={`Suppléant de ${suppleantCible?.demandeurNom ?? ''}`} visible={!!suppleantCible} onHide={fermerSuppleant}
+        style={{ width: '28rem' }} draggable={false}
+        footer={
+          <div className="flex gap-2">
+            <Button label="Annuler" outlined className="flex-1" onClick={fermerSuppleant} />
+            <Button label="Enregistrer" className="flex-1"
+              loading={actionLoadingId === suppleantCible?.id} onClick={enregistrerSuppleant} />
+          </div>
+        }>
+        <div className="field">
+          <label className="block text-sm font-medium mb-1">Agent suppléant (de votre division)</label>
+          <Dropdown value={suppleantId} onChange={e => setSuppleantId(e.value)} className="w-full"
+            showClear filter
+            options={agents.filter(a => a.id !== suppleantCible?.demandeurId).map(a => ({
+              label: `${a.firstname ?? ''} ${a.lastname ?? ''}`.trim(), value: a.id,
+            }))}
+            placeholder="Aucun suppléant" />
+        </div>
+        {error && <Message severity="error" text={error} className="w-full mt-3" />}
+      </Dialog>
 
       <Dialog header="Motif du rejet" visible={!!rejetDialogFor} onHide={() => setRejetDialogFor(null)}
         style={{ width: '28rem' }} draggable={false}
@@ -332,6 +529,55 @@ function AValiderTab({ type, pourAgentsDuChef = false }: { type: TypeAbsence; po
         <InputTextarea value={motifRejet} onChange={e => setMotifRejet(e.target.value)} rows={3} className="w-full" autoFocus />
         {error && <Message severity="error" text={error} className="w-full mt-2" />}
       </Dialog>
+
+      {pourAgentsDuChef && (
+        <Dialog header={type === 'CONGE' ? 'Modifier la demande de congés' : "Modifier la demande d'autorisation d'absence"}
+          visible={dialogOpen} onHide={() => setDialogOpen(false)} style={{ width: '30rem' }} draggable={false}
+          footer={
+            <div className="flex gap-2">
+              <Button label="Annuler" outlined className="flex-1" onClick={() => setDialogOpen(false)} />
+              <Button label={loading ? 'Enregistrement…' : 'Enregistrer'} className="flex-1" loading={loading}
+                disabled={!dateDebut || !dateFin || !motifValideEdit || !beneficiaireId || depasseSoldeEdit} onClick={submitEdit} />
+            </div>
+          }>
+          <div className="flex flex-column gap-3">
+            <div className="field">
+              <label className="block text-sm font-medium mb-1">Pour qui ?</label>
+              <Dropdown value={beneficiaireId} onChange={e => choisirBeneficiaire(e.value)} filter className="w-full"
+                options={agents.map(a => ({ label: `${a.firstname ?? ''} ${a.lastname ?? ''}`.trim(), value: a.id }))}
+                placeholder="Choisir…" />
+            </div>
+            {type === 'CONGE' && soldeConges != null && (
+              <Message severity="info" text={`Solde de congés restant : ${soldeConges} jour(s)`} className="w-full" />
+            )}
+            <div className="field">
+              <label className="block text-sm font-medium mb-1">Date de début</label>
+              <Calendar value={dateDebut} onChange={e => setDateDebut(e.value as Date)} dateFormat="dd/mm/yy" showIcon className="w-full"
+                minDate={new Date()} selectOtherMonths />
+            </div>
+            <div className="field">
+              <label className="block text-sm font-medium mb-1">Date de fin</label>
+              <Calendar value={dateFin} onChange={e => setDateFin(e.value as Date)} dateFormat="dd/mm/yy" showIcon className="w-full"
+                minDate={dateDebut ?? new Date()} maxDate={maxDateFinEdit} selectOtherMonths
+                disabled={type === 'CONGE' && (!dateDebut || soldeConges == null)} />
+            </div>
+            {nombreJoursEdit > 0 && (
+              <div className={depasseSoldeEdit ? 'text-red-600 text-sm' : 'text-color-secondary text-sm'}>
+                {nombreJoursEdit} jour(s) demandé(s)
+                {depasseSoldeEdit && soldeConges != null && ` — dépasse le solde restant (${soldeConges} j.)`}
+              </div>
+            )}
+            {type === 'AUTORISATION' && (
+              <div className="field">
+                <label className="block text-sm font-medium mb-1">Motif</label>
+                <Dropdown filter value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+                  optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
+              </div>
+            )}
+            {error && <Message severity="error" text={error} className="w-full" />}
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }
@@ -404,6 +650,299 @@ interface Agent {
   joursAutorisationCumules?: number | null
 }
 
+// Vue ouverte à tout agent (pas seulement chef/CSA/Directeur) : qui est actuellement en congé
+// validé (ou le sera prochainement), avec son suppléant éventuel — pour pouvoir renseigner un
+// usager sans avoir à interroger le chef de service. Seuls le CSA/Directeur (comme l'Assistante
+// Directeur/Admin), supervisant tout le personnel, désignent le suppléant depuis cette vue
+// globale — un chef de service le fait depuis "Demandes de mes agents" (cf. AValiderTab), avec
+// la liste déroulante limitée à ses seuls agents.
+function CongesEnCoursTab() {
+  const toast = useRef<Toast>(null)
+  const { user } = useContext(UserContext)
+  const peutGererSuppleant = aUnDesRoles(user, ['CSA', 'DIRECTEUR', 'ASSISTANTE_DIRECTEUR', 'ADMIN'])
+  const { congesEnCours, loading, actionLoadingId, error, fetchCongesEnCours, definirSuppleant, clearError } = useAbsenceStore()
+  const [tousAgents, setTousAgents] = useState<Agent[]>([])
+  const [cible, setCible] = useState<DemandeAbsence | null>(null)
+  const [suppleantId, setSuppleantId] = useState('')
+  const [globalFilter, setGlobalFilter] = useState('')
+
+  useEffect(() => { fetchCongesEnCours() }, [])
+  useEffect(() => {
+    if (!peutGererSuppleant) return
+    axiosInstance.get('personnel/tous-agents').then(({ data }) => setTousAgents(data)).catch(() => setTousAgents([]))
+  }, [peutGererSuppleant])
+
+  const ouvrir = (d: DemandeAbsence) => { setCible(d); setSuppleantId(d.suppleantId ?? ''); clearError() }
+  const fermer = () => setCible(null)
+
+  const enregistrer = async () => {
+    if (!cible) return
+    try {
+      await definirSuppleant(cible.id, suppleantId || null)
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Suppléant mis à jour', life: 4000 })
+      fermer()
+    } catch { /* error affiché dans le dialogue via le store */ }
+  }
+
+  const dateBody = (d: DemandeAbsence) => (
+    <span>{new Date(d.dateDebut).toLocaleDateString('fr-FR')} → {new Date(d.dateFin).toLocaleDateString('fr-FR')}</span>
+  )
+  // Un congé déjà validé mais pas encore commencé doit rester visible (l'agent va bientôt
+  // partir) — ce badge distingue les deux cas pour que ce soit clair d'un coup d'œil.
+  const estDeja = (d: DemandeAbsence) => new Date(d.dateDebut) <= new Date()
+  const statutBody = (d: DemandeAbsence) => (
+    estDeja(d)
+      ? <Tag severity="success" value="En cours" />
+      : <Tag severity="warning" value="À venir" />
+  )
+  const suppleantBody = (d: DemandeAbsence) => d.suppleantNom
+    ? <Tag severity="info" icon="pi pi-user" value={d.suppleantNom} />
+    : <span className="text-color-secondary">Aucun</span>
+  const actionsBody = (d: DemandeAbsence) => (
+    peutGererSuppleant && (
+      <Button icon="pi pi-user-edit" label={d.suppleantNom ? 'Changer' : 'Désigner'} size="small" outlined
+        loading={actionLoadingId === d.id} onClick={() => ouvrir(d)} />
+    )
+  )
+
+  return (
+    <div>
+      <Toast ref={toast} />
+      <p className="text-color-secondary mb-3">
+        {congesEnCours.length} agent(s) en congé validé — en cours ou à venir
+      </p>
+
+      <DataTable value={congesEnCours} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+        emptyMessage="Aucun congé en cours ou à venir" responsiveLayout="scroll"
+        globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'suppleantNom']}
+        header={
+          <div className="flex justify-content-end">
+            <span className="p-input-icon-left">
+              <i className="pi pi-search" />
+              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
+            </span>
+          </div>
+        }>
+        <Column header="Agent" field="demandeurNom" />
+        <Column header="Période" body={dateBody} />
+        <Column header="Jours" field="nombreJours" />
+        <Column header="Statut" body={statutBody} align="center" alignHeader="center" />
+        <Column header="Suppléant" body={suppleantBody} />
+        {peutGererSuppleant && <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />}
+      </DataTable>
+
+      <Dialog header={`Suppléant de ${cible?.demandeurNom ?? ''}`} visible={!!cible} onHide={fermer}
+        style={{ width: '28rem' }} draggable={false}
+        footer={
+          <div className="flex gap-2">
+            <Button label="Annuler" outlined className="flex-1" onClick={fermer} />
+            <Button label="Enregistrer" className="flex-1"
+              loading={actionLoadingId === cible?.id} onClick={enregistrer} />
+          </div>
+        }>
+        <div className="field">
+          <label className="block text-sm font-medium mb-1">Agent suppléant</label>
+          <Dropdown value={suppleantId} onChange={e => setSuppleantId(e.value)} className="w-full"
+            showClear filter
+            options={tousAgents.filter(a => a.id !== cible?.demandeurId).map(a => ({
+              label: `${a.firstname ?? ''} ${a.lastname ?? ''}`.trim(), value: a.id,
+            }))}
+            placeholder="Aucun suppléant" />
+        </div>
+        {error && <Message severity="error" text={error} className="w-full mt-3" />}
+      </Dialog>
+    </div>
+  )
+}
+
+// Vue globale (tous les agents, tous les statuts confondus), ouverte à l'Admin et au Directeur —
+// ce dernier n'y vient que pour annuler une demande validée, seul le Admin peut corriger
+// (dates/motif, bénéficiaire et type inchangés) une demande pas encore traitée. Une demande déjà
+// VALIDEE ne se corrige plus du tout ici : seul le Directeur peut l'annuler, ce qui rétablit le
+// solde normal — sans annulation préalable, aucune modification n'est possible dessus (cf.
+// DemandeAbsenceService.modifier/annuler côté backend).
+function ToutesTab({ type, peutCorriger }: { type: TypeAbsence; peutCorriger: boolean }) {
+  const toast = useRef<Toast>(null)
+  const { user } = useContext(UserContext)
+  const estDirecteur = aUnDesRoles(user, ['DIRECTEUR'])
+  const { toutes, loading, actionLoadingId, error, fetchToutes, modifier, annuler, clearError } = useAbsenceStore()
+  const [globalFilter, setGlobalFilter] = useState('')
+  const [editing, setEditing] = useState<DemandeAbsence | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dateDebut, setDateDebut] = useState<Date | null>(null)
+  const [dateFin, setDateFin] = useState<Date | null>(null)
+  const [motif, setMotif] = useState('')
+  const [motifsOptions, setMotifsOptions] = useState<{ id: string; libelle: string }[]>([])
+  const [saving, setSaving] = useState(false)
+  const [tousAgents, setTousAgents] = useState<Agent[]>([])
+  // Même plafond qu'à la création, sans exception : le solde disponible actuel de l'agent, point
+  // final — y compris pour corriger une demande déjà validée (cf. DemandeAbsenceService.modifier).
+  const [soldeConges, setSoldeConges] = useState<number | null>(null)
+
+  useEffect(() => { fetchToutes(type) }, [type])
+  useEffect(() => {
+    axiosInstance.get('demande-absence/motifs').then(({ data }) => setMotifsOptions(data)).catch(() => {})
+    axiosInstance.get('personnel/tous-agents').then(({ data }) => setTousAgents(data)).catch(() => setTousAgents([]))
+  }, [])
+
+  const openEdit = async (d: DemandeAbsence) => {
+    setEditing(d)
+    setDateDebut(new Date(d.dateDebut)); setDateFin(new Date(d.dateFin)); setMotif(d.motif ?? '')
+    clearError()
+    if (d.type === 'CONGE') {
+      // La liste peut ne pas encore être chargée si on ouvre « Corriger » juste après avoir
+      // changé d'onglet (effet encore en vol) — on la recharge alors à la demande pour ne jamais
+      // laisser le plafond/grisage silencieusement désactivé faute de données.
+      let liste = tousAgents
+      if (liste.length === 0) {
+        try {
+          const { data } = await axiosInstance.get('personnel/tous-agents')
+          liste = data
+          setTousAgents(data)
+        } catch { liste = [] }
+      }
+      const agent = liste.find(a => a.id === d.demandeurId)
+      setSoldeConges(agent?.soldeDisponible ?? agent?.soldeConges ?? null)
+    } else {
+      setSoldeConges(null)
+    }
+    setDialogOpen(true)
+  }
+
+  const motifValideEdit = editing?.type === 'AUTORISATION' ? !!motif.trim() : true
+  const nombreJoursEdit = dateDebut && dateFin
+    ? Math.round((Date.UTC(dateFin.getFullYear(), dateFin.getMonth(), dateFin.getDate())
+        - Date.UTC(dateDebut.getFullYear(), dateDebut.getMonth(), dateDebut.getDate())) / 86400000) + 1
+    : 0
+  const depasseSoldeEdit = editing?.type === 'CONGE' && soldeConges != null && nombreJoursEdit > soldeConges
+  // Les jours au-delà du plafond apparaissent grisés dans le calendrier, comme pour une nouvelle
+  // demande (cf. MesDemandesTab) — la saisie elle-même empêche déjà de dépasser le solde.
+  const maxDateFinEdit = editing?.type === 'CONGE' && dateDebut && soldeConges != null
+    ? new Date(dateDebut.getFullYear(), dateDebut.getMonth(), dateDebut.getDate() + (soldeConges - 1), 23, 59, 59, 999)
+    : undefined
+
+  const submitEdit = async () => {
+    if (!editing || !dateDebut || !dateFin || !motifValideEdit || depasseSoldeEdit) return
+    setSaving(true)
+    try {
+      await modifier(editing.id, { type: editing.type, dateDebut: toIso(dateDebut), dateFin: toIso(dateFin), motif: motif.trim() })
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande corrigée avec succès', life: 4000 })
+      setDialogOpen(false)
+    } catch { /* error déjà affiché via le store */ }
+    finally { setSaving(false) }
+  }
+
+  const doAnnuler = async (d: DemandeAbsence) => {
+    try {
+      await annuler(d.id, type)
+      toast.current?.show({ severity: 'success', summary: 'Office du Bac', detail: 'Demande annulée, solde rétabli', life: 4000 })
+    } catch { /* error déjà affiché via le store */ }
+  }
+  const confirmAnnuler = (d: DemandeAbsence) => {
+    confirmDialog({
+      message: `Annuler la demande validée de ${d.demandeurNom} ? Ses ${d.nombreJours} jour(s) seront rétablis dans son solde.`,
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Annuler la demande',
+      acceptClassName: 'p-button-danger',
+      rejectLabel: 'Retour',
+      accept: () => doAnnuler(d),
+    })
+  }
+
+  const dateBody = (d: DemandeAbsence) => (
+    <span>{new Date(d.dateDebut).toLocaleDateString('fr-FR')} → {new Date(d.dateFin).toLocaleDateString('fr-FR')}</span>
+  )
+  const statutBody = (d: DemandeAbsence) => <Tag severity={statutSeverity[d.statut]} value={fmtStatutAbsence(d.statut)} />
+  const typeBody = (d: DemandeAbsence) => <Tag severity={d.type === 'CONGE' ? 'info' : 'warning'} value={d.type === 'CONGE' ? 'Congé' : 'Autorisation'} />
+  // Même règle que partout ailleurs dans l'application (Mes demandes, À valider…) : dès qu'un
+  // validateur s'est prononcé, plus aucune correction n'est possible — seule une demande encore
+  // EN_ATTENTE_* se corrige directement ; une VALIDEE passe par l'annulation du Directeur ; une
+  // REJETEE ou ANNULEE est définitivement close, il faut en soumettre une nouvelle.
+  const actionsBody = (d: DemandeAbsence) => {
+    if (d.statut === 'VALIDEE') {
+      if (!estDirecteur) return null
+      return (
+        <Button icon="pi pi-ban" label="Annuler" size="small" outlined severity="danger"
+          loading={actionLoadingId === d.id} onClick={() => confirmAnnuler(d)} />
+      )
+    }
+    if (d.statut === 'REJETEE' || d.statut === 'ANNULEE') return null
+    if (!peutCorriger) return null
+    return <Button icon="pi pi-pencil" label="Corriger" size="small" outlined onClick={() => openEdit(d)} />
+  }
+
+  return (
+    <div>
+      <Toast ref={toast} />
+      <ConfirmDialog />
+      <p className="text-color-secondary mb-3">
+        Vue globale, tous agents et tous statuts confondus — une demande non encore validée se corrige directement ;
+        une demande déjà validée doit d&apos;abord être annulée par le Directeur (solde rétabli) avant toute correction.
+      </p>
+      <DataTable value={toutes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+        emptyMessage="Aucune demande" responsiveLayout="scroll"
+        globalFilter={globalFilter} globalFilterFields={['demandeurNom', 'motif', 'statut', 'motifRejetChef', 'motifRejetCsa', 'motifRejet']}
+        header={
+          <div className="flex justify-content-end">
+            <span className="p-input-icon-left">
+              <i className="pi pi-search" />
+              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
+            </span>
+          </div>
+        }>
+        <Column header="Agent" field="demandeurNom" />
+        <Column header="Type" body={typeBody} />
+        <Column header="Période" body={dateBody} />
+        <Column header="Jours" field="nombreJours" />
+        {type === 'AUTORISATION' && <Column header="Motif" field="motif" />}
+        <Column header="Étapes" body={etapesBody} />
+        <Column header="Statut" body={statutBody} />
+        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+      </DataTable>
+
+      <Dialog header={`Corriger la demande de ${editing?.demandeurNom ?? ''}`} visible={dialogOpen} onHide={() => setDialogOpen(false)}
+        style={{ width: '30rem' }} draggable={false}
+        footer={
+          <div className="flex gap-2">
+            <Button label="Annuler" outlined className="flex-1" onClick={() => setDialogOpen(false)} />
+            <Button label={saving ? 'Enregistrement…' : 'Enregistrer'} className="flex-1" loading={saving}
+              disabled={!dateDebut || !dateFin || !motifValideEdit || depasseSoldeEdit} onClick={submitEdit} />
+          </div>
+        }>
+        <div className="flex flex-column gap-3">
+          {editing?.type === 'CONGE' && soldeConges != null && (
+            <Message severity="info" text={`Solde de congés disponible pour cette correction : ${soldeConges} jour(s)`} className="w-full" />
+          )}
+          <div className="field">
+            <label className="block text-sm font-medium mb-1">Date de début</label>
+            <Calendar value={dateDebut} onChange={e => setDateDebut(e.value as Date)} dateFormat="dd/mm/yy" showIcon className="w-full" selectOtherMonths />
+          </div>
+          <div className="field">
+            <label className="block text-sm font-medium mb-1">Date de fin</label>
+            <Calendar value={dateFin} onChange={e => setDateFin(e.value as Date)} dateFormat="dd/mm/yy" showIcon className="w-full"
+              minDate={dateDebut ?? undefined} maxDate={maxDateFinEdit} selectOtherMonths />
+          </div>
+          {nombreJoursEdit > 0 && (
+            <div className={depasseSoldeEdit ? 'text-red-600 text-sm' : 'text-color-secondary text-sm'}>
+              {nombreJoursEdit} jour(s)
+              {depasseSoldeEdit && soldeConges != null && ` — dépasse le solde disponible (${soldeConges} j.)`}
+            </div>
+          )}
+          {editing?.type === 'AUTORISATION' && (
+            <div className="field">
+              <label className="block text-sm font-medium mb-1">Motif</label>
+              <Dropdown filter value={motif} onChange={e => setMotif(e.value)} options={motifsOptions}
+                optionLabel="libelle" optionValue="libelle" placeholder="Sélectionner un motif" className="w-full" />
+            </div>
+          )}
+          {error && <Message severity="error" text={error} className="w-full" />}
+        </div>
+      </Dialog>
+    </div>
+  )
+}
+
 function MesAgentsTab() {
   const [agents, setAgents] = useState<Agent[]>([])
   const [loading, setLoading] = useState(false)
@@ -454,15 +993,38 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
   const { user } = useContext(UserContext)
   const notificationCounts = useNotificationCounts(!!user)
   const compteAValider = type === 'CONGE' ? notificationCounts.conges : notificationCounts.absences
-  // Rôle principal + rôles supplémentaires : le chef du service informatique (ADMIN) ou de la
-  // pédagogie (PEDAGOGIE) a CHEF_SERVICE en supplément pour gérer les demandes de ses agents.
-  const estChefService = aUnDesRoles(user, ['CHEF_SERVICE'])
-  const peutValider = aUnDesRoles(user, ROLES_VALIDATEURS)
+
+  // Le statut de chef vient de la division (qui en a été désigné chef dans l'écran Divisions),
+  // jamais du rôle/droit supplémentaire CHEF_SERVICE : un compte peut être chef d'une division
+  // sans que ce droit lui ait été accordé séparément — sinon il ne verrait aucun onglet de
+  // validation pour les demandes de ses agents.
+  const [estChefDivision, setEstChefDivision] = useState(false)
+  useEffect(() => {
+    axiosInstance.get('personnel/suis-chef-de-division')
+      .then(({ data }) => setEstChefDivision(!!data))
+      .catch(() => setEstChefDivision(false))
+  }, [])
+
+  // Un CSA/Directeur/Assistante Directeur/Admin voit la file globale "À valider" même s'il est
+  // par ailleurs désigné chef d'une division (ex: le Directeur chef de la division "Direction")
+  // — sinon son onglet de validation se limite à tort aux seuls agents de cette division.
+  const estSuperviseurGlobal = aUnDesRoles(user, ['CSA', 'DIRECTEUR', 'ASSISTANTE_DIRECTEUR', 'ADMIN'])
+  const estChefService = estChefDivision && !estSuperviseurGlobal
+  const peutValider = aUnDesRoles(user, ROLES_VALIDATEURS) || estChefDivision
   const peutTelecharger = aUnDesRoles(user, ROLES_TELECHARGEMENT)
+  const estAdmin = aUnDesRoles(user, ['ADMIN'])
+  // Le Directeur doit voir cet onglet même sans le rôle Admin : c'est le seul endroit où se
+  // trouve le bouton « Annuler » d'une demande validée, qui lui est réservé.
+  const peutVoirToutes = estAdmin || aUnDesRoles(user, ['DIRECTEUR'])
 
   return (
     <PageShell icon={type === 'CONGE' ? 'pi-calendar-plus' : 'pi-calendar-times'} title={titre} subtitle={description}>
       <TabView>
+        {type === 'CONGE' && (
+          <TabPanel header="Qui est en congé" leftIcon="pi pi-users mr-2">
+            <CongesEnCoursTab />
+          </TabPanel>
+        )}
         <TabPanel header="Mes demandes" leftIcon="pi pi-calendar-times mr-2">
           <MesDemandesTab type={type} />
         </TabPanel>
@@ -485,6 +1047,11 @@ function AbsenceModuleContent({ type, titre, description }: { type: TypeAbsence;
         {estChefService && (
           <TabPanel header="Mes agents" leftIcon="pi pi-users mr-2">
             <MesAgentsTab />
+          </TabPanel>
+        )}
+        {peutVoirToutes && (
+          <TabPanel header="Toutes les demandes" leftIcon="pi pi-globe mr-2">
+            <ToutesTab type={type} peutCorriger={estAdmin} />
           </TabPanel>
         )}
       </TabView>

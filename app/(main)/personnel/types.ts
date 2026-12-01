@@ -83,7 +83,7 @@ export const fmtTypePersonnel = (t: TypePersonnel) => ({
   EXTERNE: 'Externe',
 }[t])
 
-export type StatutAbsence = 'EN_ATTENTE_CHEF' | 'EN_ATTENTE_CSA' | 'EN_ATTENTE_DIRECTEUR' | 'VALIDEE' | 'REJETEE'
+export type StatutAbsence = 'EN_ATTENTE_CHEF' | 'EN_ATTENTE_CSA' | 'EN_ATTENTE_DIRECTEUR' | 'VALIDEE' | 'REJETEE' | 'ANNULEE'
 
 // CONGE : absence planifiée, décompte le solde de congés annuel.
 // AUTORISATION : permission ponctuelle (rdv, urgence...), ne décompte rien.
@@ -125,8 +125,20 @@ export interface DemandeAbsence {
   rejeteParNom?: string
   dateRejet?: string
 
+  // Suppléant désigné par le Directeur sur un congé déjà validé
+  suppleantId?: string
+  suppleantNom?: string
+  suppleantDefiniPar?: string
+  suppleantDefiniParNom?: string
+  dateDefinitionSuppleant?: string
+
   creePar: string
   dateCreation: string
+
+  // Annulation par le Directeur d'une demande déjà validée (restitue le solde décompté)
+  annuleePar?: string
+  annuleeParNom?: string
+  dateAnnulation?: string
 }
 
 export const fmtStatutAbsence = (s: StatutAbsence) => ({
@@ -135,21 +147,32 @@ export const fmtStatutAbsence = (s: StatutAbsence) => ({
   EN_ATTENTE_DIRECTEUR: 'En attente du Directeur',
   VALIDEE: 'Validée',
   REJETEE: 'Rejetée',
+  ANNULEE: 'Annulée',
 }[s])
+
+export type MoyenTransport = 'VEHICULE_PERSONNEL' | 'VEHICULE_PARC' | 'TRANSPORT_COMMUN'
+
+export const fmtMoyenTransport = (m: MoyenTransport) => ({
+  VEHICULE_PERSONNEL: 'Véhicule personnel',
+  VEHICULE_PARC: 'Véhicule du parc',
+  TRANSPORT_COMMUN: 'Transport en commun',
+}[m])
 
 export interface LigneMission {
   agentId: string
   agentNom?: string
-  disponibiliteVoiture: boolean
-  voitureId: string
-  voitureImmatriculation?: string
+  agentQualite?: string
+  moyenTransport: MoyenTransport
+  voitureId?: string | null
+  voitureImmatriculation?: string | null
 }
 
 export interface OrdreMission {
   id: string
-  regionIds: string[]
-  regionNoms: string[]
-  motif: string
+  villeIds: string[]
+  villeNoms: string[]
+  motifId: string
+  motifLibelle: string
   dateDebut: string
   dateFin: string
   lignes: LigneMission[]
@@ -159,4 +182,10 @@ export interface OrdreMission {
   annule: boolean
   annuleParId?: string
   dateAnnulation?: string
+}
+
+export interface MotifMission {
+  id: string
+  libelle: string
+  actif: boolean
 }

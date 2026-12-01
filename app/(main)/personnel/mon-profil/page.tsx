@@ -181,7 +181,7 @@ function MonProfilContent() {
         <FormSection title="Identité">
           <div className="ui-form-grid cols-3">
             <FormField label="Civilité" required error={shouldShowError('civilite') ? fieldErrors.civilite : undefined}>
-              <Dropdown value={form.civilite} onChange={e => setForm({ ...form, civilite: e.value })} onBlur={() => markTouched('civilite')}
+              <Dropdown filter value={form.civilite} onChange={e => setForm({ ...form, civilite: e.value })} onBlur={() => markTouched('civilite')}
                 options={civiliteOptions} placeholder="Civilité" className="w-full" />
             </FormField>
             <FormField label="Téléphone" required error={shouldShowError('phone') ? fieldErrors.phone : undefined}>
@@ -217,7 +217,7 @@ function MonProfilContent() {
         <FormSection title="Véhicule">
           <div className="ui-form-grid cols-3">
             <FormField label="Mon véhicule" hint="Optionnel — laissez vide si vous n'avez pas de véhicule personnel">
-              <Dropdown value={form.voiture} onChange={e => setForm({ ...form, voiture: e.value })}
+              <Dropdown filter value={form.voiture} onChange={e => setForm({ ...form, voiture: e.value })}
                 options={voitures} optionLabel="immatriculation" showClear
                 placeholder="Aucun véhicule personnel" className="w-full" />
             </FormField>

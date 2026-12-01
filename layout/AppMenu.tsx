@@ -1,9 +1,10 @@
 import { MenuModal } from '@/types/layout';
 import AppSubMenu from './AppSubMenu';
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { UserContext } from '@/app/userContext';
 import { useNotificationCounts } from './useNotificationCounts';
 import { aUnDesRoles } from '@/app/rolesUtilisateur';
+import axiosInstance from '@/app/api/axiosInstance';
 import "primeicons/primeicons.css";
 
 type Role = 'ADMIN' | 'PLANIFICATION' | 'PEDAGOGIE'
@@ -16,6 +17,18 @@ const AppMenu = () => {
 
     const { user } = useContext(UserContext);
     const notificationCounts = useNotificationCounts(!!user);
+
+    // "Axes" est réservé, en dehors des rôles de supervision globale, au seul
+    // chef de la division Hygiène et Sécurité — un simple chef de service générique ne doit pas
+    // voir ce lien. Le rôle ne suffisant pas à le déterminer, on vérifie côté serveur.
+    const [estChefHygieneSecurite, setEstChefHygieneSecurite] = useState(false);
+    useEffect(() => {
+        if (aUnDesRoles(user, ['ADMIN', 'DIRECTEUR', 'ASSISTANTE_DIRECTEUR', 'CSA'])) return;
+        if (!aUnDesRoles(user, ['CHEF_SERVICE'])) return;
+        axiosInstance.get('axes/suis-chef-hygiene-securite')
+            .then(({ data }) => setEstChefHygieneSecurite(!!data))
+            .catch(() => setEstChefHygieneSecurite(false));
+    }, [user]);
 
     const isRole = (value: string): value is Role => {
         return (ROLES as string[]).includes(value);
@@ -154,6 +167,25 @@ const AppMenu = () => {
         });
     }
 
+    // =========================
+    // AXES — supervision globale (Admin/Directeur/Assistante Directeur/CSA), ou
+    // le seul chef de la division Hygiène et Sécurité (pas n'importe quel chef de service)
+    // =========================
+    if (hasAccess(['ADMIN', 'DIRECTEUR', 'ASSISTANTE_DIRECTEUR', 'CSA']) || estChefHygieneSecurite) {
+
+        model.push({
+            label: 'AXES',
+            icon: 'pi pi-directions',
+            items: [
+                {
+                    label: 'Axes',
+                    icon: 'pi pi-fw pi-directions',
+                    to: '/planification/axes'
+                }
+            ]
+        });
+    }
+
     if (hasAccess(['ADMIN'])) {
 
         model.push({
@@ -253,7 +285,8 @@ const AppMenu = () => {
                 { label: 'Motifs expression de besoin', icon: 'pi pi-fw pi-list', to: '/caisse-avance/motifs' },
                 { label: "Motifs autorisation d'absence", icon: 'pi pi-fw pi-list', to: '/personnel/motifs-absence' },
                 { label: 'Motifs tickets restaurant', icon: 'pi pi-fw pi-list', to: '/ticket-restaurant/motifs' },
-                { label: 'Motifs tickets carburant', icon: 'pi pi-fw pi-list', to: '/ticket-carburant/motifs' }
+                { label: 'Motifs tickets carburant', icon: 'pi pi-fw pi-list', to: '/ticket-carburant/motifs' },
+                { label: 'Motifs ordres de mission', icon: 'pi pi-fw pi-list', to: '/personnel/missions/motifs' }
             ]
         });
 

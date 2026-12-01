@@ -19,8 +19,7 @@ import type { Chauffeur } from '../types'
 function ChauffeursContent() {
   const {
     allChauffeurs, allFonctions, loading, error,
-    fetchAllChauffeurs, fetchAllFonctions, createChauffeur, updateChauffeur, deleteChauffeur, clearError,
-  } = usePersonnelStore()
+    fetchAllChauffeurs, fetchAllFonctions, createChauffeur, updateChauffeur, deleteChauffeur, clearError, setChauffeurActif } = usePersonnelStore()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Chauffeur | null>(null)
   const [firstname, setFirstname] = useState('')
@@ -68,7 +67,7 @@ function ChauffeursContent() {
   const fonctionBody = (c: Chauffeur) => c.fonction?.libelle || '—'
   const actifBody = (c: Chauffeur) => (
     <BasculeConfirmee value={c.actif} libelle={`le chauffeur « ${c.firstname} ${c.lastname} »`}
-      onChange={actif => updateChauffeur(c.id, { firstname: c.firstname, lastname: c.lastname, phone: c.phone ?? '', fonction: c.fonction ?? null, actif })} />
+      onChange={actif => setChauffeurActif(c.id, actif)} />
   )
   const actionsBody = (c: Chauffeur) => (
     <div className="flex gap-2 justify-content-center">
@@ -126,7 +125,7 @@ function ChauffeursContent() {
           </div>
           <div className="field">
             <label className="block text-sm font-medium mb-1">Fonction</label>
-            <Dropdown value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
+            <Dropdown filter value={fonctionId} onChange={e => setFonctionId(e.value)} options={allFonctions}
               optionLabel="libelle" optionValue="id" showClear placeholder="Sélectionner une fonction (ex : Chauffeur)" className="w-full" />
             {!fonctionChauffeurParDefaut() && (
               <small className="text-color-secondary">

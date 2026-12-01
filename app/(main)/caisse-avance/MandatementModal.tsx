@@ -15,7 +15,7 @@ import { Tag } from 'primereact/tag'
 import { UserContext } from '@/app/userContext'
 import { useMandatementStore } from './useMandatementStore'
 import { useCaisseStore } from './useCaisseStore'
-import { modeAuto, fmt, SEUIL_CHEQUE, ligneEstValide } from './types'
+import { modeAuto, fmt, SEUIL_CHEQUE, SEUIL_RESERVE, ligneEstValide } from './types'
 import { designationEb, type ExpressionBesoin } from '../expression-besoin/types'
 import LigneFactureRow from './LigneFactureRow'
 
@@ -87,6 +87,14 @@ export default function MandatementModal() {
   // Montant à utiliser pour décider du mode de LA facture simple (même logique que
   // le décaissement global) — l'avance si AVANCE, sinon le montant de la facture.
   const montantPourModeSimple = typePaiement === 'AVANCE' ? montantAvance : (ligneSimple.montant ?? 0)
+  // Un motif à chèque obligatoire force le mode, même sous le seuil de 100 000 (reflète
+  // le comportement backend).
+  const motifSimpleChequeObligatoire = motifs.find(m => m.id === ligneSimple.motifId)?.paiementChequeObligatoire ?? false
+  const modeSimple = motifSimpleChequeObligatoire ? 'CHEQUE' : modeAuto(montantPourModeSimple, soldeCaisse)
+  // Un motif à chèque obligatoire ne peut pas figurer dans un cumulatif — le backend le
+  // refuse, on bloque la validation en amont plutôt que de laisser échouer l'envoi.
+  const aucunMotifChequeObligatoireEnCumulatif = type !== 'CUMULATIF'
+    || lignes.every(l => !motifs.find(m => m.id === l.motifId)?.paiementChequeObligatoire)
 
   const avanceValide = typePaiement !== 'AVANCE' || (montantAvance > 0 && montantAvance <= total)
   const piecesValides = type === 'SIMPLE'
@@ -98,8 +106,16 @@ export default function MandatementModal() {
   // la caisse peut couvrir — pas chaque facture individuellement.
   const totalSousLeSeuil = type !== 'CUMULATIF' || total <= SEUIL_CHEQUE
   const totalCouvertParCaisse = type !== 'CUMULATIF' || total <= soldeCaisse
+  // Comme pour le simple, un décaissement en espèces qui ferait descendre la caisse sous la
+  // réserve minimale est refusé par le backend — on se base sur le montant réellement
+  // décaissé maintenant (l'avance si AVANCE, le total sinon), pas sur le total de la facture.
+  const reserveBrecheeCumulatif = type === 'CUMULATIF' && mode === 'ESPECES' && avanceEffective > 0
+    && (soldeCaisse - avanceEffective) < SEUIL_RESERVE
+  const reserveBrecheeSimple = type === 'SIMPLE' && modeSimple === 'ESPECES' && montantPourModeSimple > 0
+    && (soldeCaisse - montantPourModeSimple) < SEUIL_RESERVE
   const formulaireValide = total > 0 && piecesValides && avanceValide && nbFacturesValide
-    && totalSousLeSeuil && totalCouvertParCaisse
+    && totalSousLeSeuil && totalCouvertParCaisse && aucunMotifChequeObligatoireEnCumulatif
+    && !reserveBrecheeCumulatif && !reserveBrecheeSimple
 
   const allerApprovisionner = () => {
     closeModal()
@@ -196,7 +212,7 @@ export default function MandatementModal() {
             <label className="block text-sm text-color-secondary mb-1">
               Expression de besoin * — pré-remplit montant, motif et bénéficiaire
             </label>
-            <Dropdown value={expressionBesoinId} className="w-full"
+            <Dropdown filter value={expressionBesoinId} className="w-full"
               options={expressionsDisponibles.map(eb => ({
                 label: `${designationEb(eb)} — ${fmt(eb.montantReel ?? eb.montantInitial)} (${eb.creeParNom || eb.creePar})`,
                 value: eb.id,
@@ -219,7 +235,7 @@ export default function MandatementModal() {
               </div>
               <div className="col-12 md:col-6 field">
                 <label className="block text-sm text-color-secondary mb-1">Motif *</label>
-                <Dropdown value={ligneSimple.motifId} className="w-full"
+                <Dropdown filter value={ligneSimple.motifId} className="w-full"
                   options={motifs.map(m => ({ label: m.libelle, value: m.id }))}
                   placeholder="Choisir un motif…"
                   onChange={e => {
@@ -235,10 +251,24 @@ export default function MandatementModal() {
             )}
 
             {(ligneSimple.montant ?? 0) > 0 && !attenteAvance && (
-              <Tag severity={modeAuto(montantPourModeSimple, soldeCaisse) === 'ESPECES' ? 'success' : 'warning'}
-                icon={modeAuto(montantPourModeSimple, soldeCaisse) === 'ESPECES' ? 'pi pi-money-bill' : 'pi pi-credit-card'}
-                value={`${modeAuto(montantPourModeSimple, soldeCaisse) === 'ESPECES' ? 'Espèces' : 'Chèque'} — ${fmt(montantPourModeSimple)}`}
+              <Tag severity={modeSimple === 'ESPECES' ? 'success' : 'warning'}
+                icon={modeSimple === 'ESPECES' ? 'pi pi-money-bill' : 'pi pi-credit-card'}
+                value={`${modeSimple === 'ESPECES' ? 'Espèces' : 'Chèque'} — ${fmt(montantPourModeSimple)}`
+                  + (motifSimpleChequeObligatoire ? ' (imposé par le motif)' : '')}
                 className="mb-3" />
+            )}
+
+            {reserveBrecheeSimple && (
+              <Message severity="error" className="w-full mb-3" content={
+                <div className="p-2 flex flex-column gap-2">
+                  <div className="text-sm">
+                    Ce décaissement ferait descendre la caisse à <strong>{fmt(soldeCaisse - montantPourModeSimple)}</strong>,
+                    sous la réserve minimale de {fmt(SEUIL_RESERVE)}. <strong>Charger la caisse</strong> avant de poursuivre.
+                  </div>
+                  <Button label="Approvisionner la caisse" icon="pi pi-wallet" size="small"
+                    className="align-self-start" onClick={allerApprovisionner} />
+                </div>
+              } />
             )}
 
             {/* Pièces justificatives — un seul PDF (facture, et chèque/CNI si besoin) */}
@@ -287,6 +317,18 @@ export default function MandatementModal() {
                       Total des factures : <strong>{fmt(total)}</strong> — solde disponible : <strong>{fmt(soldeCaisse)}</strong> (dépassement de {fmt(total - soldeCaisse)}).
                       Supprimez une ou plusieurs factures pour réduire le total, ou approvisionnez la caisse pour couvrir ce montant.
                     </div>
+                  </div>
+                  <Button label="Approvisionner la caisse" icon="pi pi-wallet" size="small"
+                    className="align-self-start" onClick={allerApprovisionner} />
+                </div>
+              } />
+            )}
+            {total > 0 && totalCouvertParCaisse && reserveBrecheeCumulatif && (
+              <Message severity="error" className="w-full mt-3" content={
+                <div className="p-2 flex flex-column gap-2">
+                  <div className="text-sm">
+                    Ce décaissement ferait descendre la caisse à <strong>{fmt(soldeCaisse - avanceEffective)}</strong>,
+                    sous la réserve minimale de {fmt(SEUIL_RESERVE)}. <strong>Charger la caisse</strong> avant de poursuivre.
                   </div>
                   <Button label="Approvisionner la caisse" icon="pi pi-wallet" size="small"
                     className="align-self-start" onClick={allerApprovisionner} />
