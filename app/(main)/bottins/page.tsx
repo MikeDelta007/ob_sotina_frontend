@@ -72,7 +72,7 @@ export default function BottinsPage() {
         if (!config) return;
         setTelechargementId(resultat.id);
         try {
-            await createReleveApi(config.basePath).telechargerPdf(resultat.id, resultat.nomPrenom);
+            await createReleveApi(config.basePath, config.key).telechargerPdf(resultat.id, resultat.nomPrenom);
         } catch (e: any) {
             toast.current?.show({ severity: 'error', summary: 'Office du Bac', detail: e?.message ?? 'Échec du téléchargement', life: 4000 });
         } finally {

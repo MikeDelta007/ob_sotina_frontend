@@ -510,7 +510,7 @@ export default function SeriePage() {
     const params = useParams<{ serie: string }>();
     const serieKey = params.serie;
     const config = useMemo(() => getSerieConfig(serieKey), [serieKey]);
-    const api = useMemo(() => (config ? createReleveApi(config.basePath) : null), [config]);
+    const api = useMemo(() => (config ? createReleveApi(config.basePath, config.key) : null), [config]);
     const toast = useRef<Toast>(null);
 
     const searchParams = useSearchParams();

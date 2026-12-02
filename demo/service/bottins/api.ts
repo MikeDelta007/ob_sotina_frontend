@@ -34,10 +34,10 @@ export async function rechercherGlobal(criteres: RechercheGlobaleCriteres): Prom
 /**
  * Fabrique une API CRUD + PDF + liste (paginée, filtrable par n° de table et
  * année) pour une série donnée, à partir de son chemin de base REST
- * (ex: "/releves-a1"). Utilise l'axiosInstance du projet (baseURL
- * ".../ob/api/v1/", intercepteur JWT déjà en place).
+ * (ex: "/releves-a1") et de sa clé (ex: "a1", "c-2eme-partie"). Utilise
+ * l'axiosInstance du projet (baseURL ".../ob/api/v1/", intercepteur JWT déjà en place).
  */
-export function createReleveApi(basePath: string) {
+export function createReleveApi(basePath: string, serieKey: string) {
     return {
         creer: async (payload: ReleveSaisieRequest): Promise<ReleveDetail> => {
             const res = await axiosInstance.post<ReleveDetail>(basePath, payload);
@@ -67,8 +67,10 @@ export function createReleveApi(basePath: string) {
             return res.data;
         },
 
+        // PDF standard, commun à toutes les séries (plus de gabarit scanné par série) :
+        // généré par le backend à partir des champs et des matières de la série.
         telechargerPdf: async (id: string, nomFichier?: string): Promise<void> => {
-            const res = await axiosInstance.get(`${basePath}/${id}/pdf`, { responseType: 'blob' });
+            const res = await axiosInstance.get(`/releves/${serieKey}/${id}/pdf`, { responseType: 'blob' });
             const blob = new Blob([res.data], { type: 'application/pdf' });
             saveAs(blob, nomFichier ?? `releve-${id}.pdf`);
         }
