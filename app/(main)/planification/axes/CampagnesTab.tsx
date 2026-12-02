@@ -11,6 +11,8 @@ import { InputNumber } from 'primereact/inputnumber'
 import { InputText } from 'primereact/inputtext'
 import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
+import { StatusBadge, TableToolbar } from '../../components/ui/PageShell'
+import ListeCompacte from '../../components/ui/ListeCompacte'
 import { Toast } from 'primereact/toast'
 import { useAxeStore } from './useAxeStore'
 import { useCampagneStore } from './useCampagneStore'
@@ -59,21 +61,14 @@ function SelectionAgents({ options, value, onChange, disabled }: {
         <InputText value={recherche} onChange={e => setRecherche(e.target.value)}
           placeholder="Rechercher un agent…" className="w-full mb-2" />
       )}
-      <div className={`flex flex-wrap gap-2 p-2 border-1 border-300 border-round ${disabled ? 'opacity-50' : ''}`}
+      <div className={`ui-bloc-form flex flex-wrap gap-2 p-2 ${disabled ? 'opacity-50' : ''}`}
         style={{ maxHeight: '13rem', overflowY: 'auto' }}>
         {visibles.length === 0 && <span className="text-color-secondary text-sm p-1">Aucun agent</span>}
         {visibles.map(o => {
           const actif = value.includes(o.value)
           return (
             <button key={o.value} type="button" disabled={disabled} onClick={() => basculer(o.value)}
-              className="flex align-items-center gap-2 text-sm font-medium"
-              style={{
-                borderRadius: '9999px', border: '1px solid', padding: '0.4rem 0.85rem',
-                cursor: disabled ? 'not-allowed' : 'pointer', transition: 'background-color .15s, border-color .15s, color .15s',
-                borderColor: actif ? 'var(--primary-color)' : 'var(--surface-300)',
-                backgroundColor: actif ? 'var(--primary-color)' : 'var(--surface-0)',
-                color: actif ? 'var(--primary-color-text)' : 'var(--text-color)',
-              }}>
+              className={`ui-choix-pastille flex align-items-center gap-2${actif ? ' is-actif' : ''}`}>
               <i className={actif ? 'pi pi-check-circle' : 'pi pi-circle'} />
               {o.label}
             </button>
@@ -270,7 +265,7 @@ export default function CampagnesTab({ peutGerer }: Props) {
   const nomBody = (c: Campagne) => <span className="font-medium">{c.nom}</span>
   const periodeBody = (c: Campagne) =>
     `${new Date(c.dateDebut).toLocaleDateString('fr-FR')} → ${new Date(c.dateFin).toLocaleDateString('fr-FR')}`
-  const nbMissionsBody = (c: Campagne) => <Tag severity="info" value={`${c.missions.length} mission(s)`} />
+  const nbMissionsBody = (c: Campagne) => <StatusBadge tone="info" icon="pi-send">{c.missions.length} mission(s)</StatusBadge>
   const actionsBody = (c: Campagne) => (
     <div className="flex gap-1 justify-content-center">
       <Button icon="pi pi-eye" text rounded size="small" tooltip="Voir le détail" onClick={() => setDetailTarget(c)} />
@@ -290,34 +285,24 @@ export default function CampagnesTab({ peutGerer }: Props) {
       <Toast ref={toast} />
       <ConfirmDialog />
 
-      <div className="flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <p className="text-color-secondary m-0">
-          Une campagne (ex. «&nbsp;Campagne de ramassage malles 2026&nbsp;») a sa propre période ; on y ajoute ensuite des missions — chacune affecte un axe avec ses agents et son nombre de tickets, sur sa propre période
-        </p>
-        {peutGerer && (
-          <div className="flex gap-2">
-            <Button label="Nouvelle mission" icon="pi pi-plus" outlined onClick={() => openCreateMission()} />
-            <Button label="Nouvelle campagne" icon="pi pi-plus" onClick={openCreateCampagne} />
-          </div>
-        )}
+      <div className="etp-card">
+        <DataTable className="etp-list" value={campagnes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucune campagne enregistrée" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['nom']}
+          header={
+            <TableToolbar icon="pi-calendar" title="Campagnes"
+              subtitle={<>Chaque campagne (ex. «&nbsp;Campagne de ramassage malles 2026&nbsp;») a sa période ; ses missions affectent un axe, des agents et des tickets sur leur propre période</>}
+              search={globalFilter} onSearch={setGlobalFilter} searchPlaceholder="Rechercher une campagne…">
+              {peutGerer && <Button label="Nouvelle mission" icon="pi pi-plus" outlined onClick={() => openCreateMission()} />}
+              {peutGerer && <Button label="Nouvelle campagne" icon="pi pi-plus" onClick={openCreateCampagne} />}
+            </TableToolbar>
+          }>
+          <Column header="Campagne" body={nomBody} />
+          <Column header="Période" body={periodeBody} />
+          <Column header="Missions" body={nbMissionsBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={campagnes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucune campagne enregistrée" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['nom']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Campagne" body={nomBody} />
-        <Column header="Période" body={periodeBody} />
-        <Column header="Missions" body={nbMissionsBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       {/* ── Détail d'une campagne (missions) ── */}
       <Dialog header={detailTarget ? detailTarget.nom : ''} visible={!!detailTarget} onHide={() => setDetailTarget(null)}
@@ -328,7 +313,7 @@ export default function CampagnesTab({ peutGerer }: Props) {
             <Column header="Axe" body={(m: Mission) => `Axe ${m.axeNumero ?? ''} — ${m.axeItineraire ?? ''}`} />
             <Column header="Période" body={(m: Mission) =>
               `${new Date(m.dateDebut).toLocaleDateString('fr-FR')} → ${new Date(m.dateFin).toLocaleDateString('fr-FR')}`} />
-            <Column header="Agents" body={(m: Mission) => m.agentNoms?.join(', ') || '—'} />
+            <Column header="Agents" body={(m: Mission) => <ListeCompacte valeurs={m.agentNoms ?? []} />} />
             <Column header="Tickets" body={(m: Mission) => m.nombreTickets ?? '—'} align="center" alignHeader="center" />
             {peutGerer && (
               <Column header="Actions" align="center" alignHeader="center" body={(m: Mission) => (

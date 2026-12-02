@@ -6,6 +6,7 @@ import { TabPanel, TabView } from 'primereact/tabview'
 import { useAxeStore } from './useAxeStore'
 import AxesTab from './AxesTab'
 import CampagnesTab from './CampagnesTab'
+import { PageShell } from '../../components/ui/PageShell'
 
 export default function AxesPage() {
   const { user } = useContext(UserContext)
@@ -33,11 +34,8 @@ export default function AxesPage() {
   }
 
   return (
-    <div className="card">
-      <div className="mb-4">
-        <h3 className="m-0">Axes</h3>
-      </div>
-
+    <PageShell icon="pi-directions" title="Axes & campagnes"
+      subtitle="Itinéraires de ramassage des malles BAC et campagnes de missions">
       <TabView>
         <TabPanel header="Axes" leftIcon="pi pi-directions mr-2">
           <AxesTab peutGerer={peutGerer} />
@@ -46,6 +44,6 @@ export default function AxesPage() {
           <CampagnesTab peutGerer={peutGerer} />
         </TabPanel>
       </TabView>
-    </div>
+    </PageShell>
   )
 }

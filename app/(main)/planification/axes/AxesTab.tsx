@@ -12,6 +12,7 @@ import { InputNumber } from 'primereact/inputnumber'
 import { InputText } from 'primereact/inputtext'
 import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
+import { StatusBadge, TableToolbar } from '../../components/ui/PageShell'
 import { Toast } from 'primereact/toast'
 import { useAxeStore } from './useAxeStore'
 import type { Axe, AxeEtablissement } from './types'
@@ -136,7 +137,7 @@ export default function AxesTab({ peutGerer }: Props) {
     </div>
   )
   const nbEtablissementsBody = (axe: Axe) => (
-    <Tag severity="info" value={`${axe.etablissements.length} établissement(s)`} />
+    <StatusBadge tone="info" icon="pi-building">{axe.etablissements.length} établissement(s)</StatusBadge>
   )
   const actionsBody = (axe: Axe) => (
     <div className="flex gap-1 justify-content-center">
@@ -156,33 +157,23 @@ export default function AxesTab({ peutGerer }: Props) {
       <Toast ref={toast} />
       <ConfirmDialog />
 
-      <div className="flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <p className="text-color-secondary m-0">
-          Itinéraires géographiques, avec leurs établissements, centres secondaires et relais
-        </p>
-        {peutGerer && (
-          <div className="flex gap-2">
-            <Button label="Importer un fichier Excel" icon="pi pi-upload" outlined onClick={ouvrirImport} />
-            <Button label="Nouvel axe" icon="pi pi-plus" onClick={openCreate} />
-          </div>
-        )}
+      <div className="etp-card">
+        <DataTable className="etp-list" value={axes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
+          emptyMessage="Aucun axe enregistré" responsiveLayout="scroll"
+          globalFilter={globalFilter} globalFilterFields={['itineraire', 'numero']}
+          header={
+            <TableToolbar icon="pi-directions" title="Axes"
+              subtitle="Itinéraires géographiques, avec leurs établissements, centres secondaires et relais"
+              search={globalFilter} onSearch={setGlobalFilter} searchPlaceholder="Rechercher un axe…">
+              {peutGerer && <Button label="Importer un fichier Excel" icon="pi pi-upload" outlined onClick={ouvrirImport} />}
+              {peutGerer && <Button label="Nouvel axe" icon="pi pi-plus" onClick={openCreate} />}
+            </TableToolbar>
+          }>
+          <Column header="Axe / Itinéraire" body={itineraireBody} sortable sortField="numero" />
+          <Column header="Établissements" body={nbEtablissementsBody} align="center" alignHeader="center" />
+          <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
+        </DataTable>
       </div>
-
-      <DataTable value={axes} loading={loading} paginator rows={10} rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="Aucun axe enregistré" responsiveLayout="scroll"
-        globalFilter={globalFilter} globalFilterFields={['itineraire', 'numero']}
-        header={
-          <div className="flex justify-content-end">
-            <span className="p-input-icon-left">
-              <i className="pi pi-search" />
-              <InputText value={globalFilter} onChange={e => setGlobalFilter(e.target.value)} placeholder="Rechercher…" />
-            </span>
-          </div>
-        }>
-        <Column header="Axe / Itinéraire" body={itineraireBody} sortable sortField="numero" />
-        <Column header="Établissements" body={nbEtablissementsBody} align="center" alignHeader="center" />
-        <Column header="Actions" body={actionsBody} align="center" alignHeader="center" />
-      </DataTable>
 
       {/* ── Détail (lecture seule) ── */}
       <Dialog header={detailTarget ? `Axe ${detailTarget.numero} — ${detailTarget.itineraire}` : ''}
@@ -192,7 +183,7 @@ export default function AxesTab({ peutGerer }: Props) {
           <DataTable value={detailTarget.etablissements} paginator rows={15} responsiveLayout="scroll">
             <Column header="Établissement" field="etablissementNom" />
             <Column header="Centre secondaire" align="center" alignHeader="center"
-              body={(l: AxeEtablissement) => l.centreSecondaire ? <Tag severity="warning" value="Oui" /> : '—'} />
+              body={(l: AxeEtablissement) => l.centreSecondaire ? <StatusBadge tone="warn" icon="pi-check-circle">Oui</StatusBadge> : <span className="etp-muted">—</span>} />
             <Column header="Relais" field="relais" body={(l: AxeEtablissement) => l.relais || '—'} />
           </DataTable>
         )}
