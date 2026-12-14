@@ -1,3 +1,5 @@
+> ⚠️ Ce dépôt est fusionné dans le monorepo **https://github.com/fadeldiouf/sotina** (dossier `client/`, historique complet préservé). Nouveau développement là-bas.
+
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
 ## Getting Started
