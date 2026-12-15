@@ -2,7 +2,7 @@
 'use client';
 import { ChartData, ChartOptions } from 'chart.js';
 import { Chart } from 'primereact/chart';
-import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import type { ChartDataState, ChartOptionsState } from '@/types';
 import { LayoutContext } from '@/layout/context/layoutcontext';
 import { CandidatureService } from '@/demo/service/CandidatureService';
@@ -10,9 +10,6 @@ import { UserContext } from '../../userContext';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from "primereact/calendar";
 import { dt } from '@fullcalendar/core/internal-common';
-import { Column } from 'primereact/column';
-import { DataTable } from 'primereact/datatable';
-import { InputText } from 'primereact/inputtext';
 import { text } from 'stream/consumers';
 import { AlignCenter } from 'lucide-react';
 import { Accordion, AccordionTab } from 'primereact/accordion';
@@ -25,8 +22,6 @@ import { PageShell, HeroChip } from '../components/ui/PageShell';
 
 const Dashboard = () => {
     const [options, setOptions] = useState<ChartOptionsState>({});
-    const [summarizeData, setSummarizeData] = useState([]);
-    const [summarizeData_, setSummarizeData_] = useState(null);
     const [vignettes, setVignettes] = useState(null);
     const [chartData, setChartData] = useState<any>({});
     const [barData, setBarData] = useState(null);
@@ -50,8 +45,6 @@ const Dashboard = () => {
     const [selectedSession, setSelectedSession] = useState(null);
     const [startDate, setStartDate] = useState(null);
     const [endDate, setEndDate] = useState(null);
-    const [globalFilter, setGlobalFilter] = useState(null);
-    const dt = useRef(null);
     const [stats, setStats] = useState<any[]>([]);
     const [statGlobales, setStatGlobales] = useState(null);
     const [statAcademies, setStatAcademies] = useState<any[]>([]);
@@ -606,8 +599,6 @@ const Dashboard = () => {
     {
         if (prog?.edition)
         {
-            fetchSummarize();
-            fetchSummarize_();
             fetchVignettes_()
         }
     }, [prog]);
@@ -654,26 +645,6 @@ const Dashboard = () => {
     };
 
     
-    const fetchSummarize = async () => {
-        try {
-            const res = await CandidatureService.getSummarizeOperations(prog?.edition);
-            setSummarizeData(res);
-            console.log(summarizeData);
-        } catch (err) {
-            console.error("Erreur fetch operator-daily :", err);
-        }
-    };
-
-    const fetchSummarize_ = async () => {
-        try {
-            const res = await CandidatureService.getSummarizeOperations_(prog?.edition);
-            setSummarizeData_(res);
-            console.log(summarizeData_);
-        } catch (err) {
-            console.error("Erreur fetch operator-daily :", err);
-        }
-    };
-
     const fetchVignettes_ = async () => {
         try {
             const res = await CandidatureService.getVignettes_(prog?.edition);
@@ -684,25 +655,6 @@ const Dashboard = () => {
         }
     };
     
-    const header = (
-        <div className="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-                            <div className="flex flex-wrap gap-3">
-                                <h4>Listing des établissements receptionnés</h4>
-                            </div>
-                            <span className="p-input-icon-left w-full md:w-25rem">
-                                <i className="pi pi-search z-2" style={{ position: 'absolute', left: '10px', top: '25px', transform: 'translateY(-50%)' }}></i>   
-                                <InputText
-                                    type="search"
-                                    onInput={(e) => setGlobalFilter((e.target as HTMLInputElement).value)}
-                                    placeholder="Recherche..."
-                                />
-                            </span>
-                            
-                        </div>
-                        
-    );
-                
-
     const processChartData = (data: OperatorDecisionCount[] | undefined | null) => {
         if (!Array.isArray(data) || data.length === 0) {
             return { labels: [], datasets: [] };
@@ -742,121 +694,6 @@ const Dashboard = () => {
             ],
         };
     };
-
-    const SBodyTemplate = (rowData) => {
-                return (
-                    <>
-                        <b>{rowData.etablissement?.name}</b><br/>
-                        <span style={{
-                                display: "inline-block",
-                                backgroundColor: "blue",
-                                color: "white",
-                                padding: "4px 10px",
-                                borderRadius: "5px",
-                                fontWeight: "bold",
-                                fontSize: "0.9rem",
-                                textAlign: "center",
-                                minWidth: "20px"
-                            }}
-                        >{rowData.etablissement?.inspectionAcademie?.name}</span>
-                        
-                    </>
-                );
-            };
-        
-    const decision0BodyTemplate = (rowData) => {
-                return (
-                    <>
-                        <span style={{
-                                display: "inline-block",
-                                backgroundColor: "yellow",
-                                color: "black",
-                                padding: "4px 10px",
-                                borderRadius: "12px",
-                                fontWeight: "bold",
-                                fontSize: "0.9rem",
-                                textAlign: "center",
-                                minWidth: "40px"
-                            }}
-                        >
-                        {rowData.decision0}
-                        </span>
-                    </>
-                );
-            };   
-            
-    const decision1BodyTemplate = (rowData) => {
-                return (
-                    <>
-                        <span style={{
-                                display: "inline-block",
-                                backgroundColor: "palegreen",
-                                color: "black",
-                                padding: "4px 10px",
-                                borderRadius: "12px",
-                                fontWeight: "bold",
-                                fontSize: "0.9rem",
-                                textAlign: "center",
-                                minWidth: "40px"
-                            }}
-                        >
-                        {rowData.decision1}
-                        </span>
-                    </>
-                );
-            }; 
-
-    const decision2BodyTemplate = (rowData) => {
-                return (
-                    <>
-                        <span style={{
-                                display: "inline-block",
-                                backgroundColor: "red",
-                                color: "white",
-                                padding: "4px 10px",
-                                borderRadius: "12px",
-                                fontWeight: "bold",
-                                fontSize: "0.9rem",
-                                textAlign: "center",
-                                minWidth: "40px"
-                            }}
-                        >
-                        {rowData.decision2}
-                        </span>
-                    </>
-                );
-            }; 
-    const totalBodyTemplate = (rowData) => {
-                return (
-                    <>
-                        <span style={{
-                                display: "inline-block",
-                                backgroundColor: "cyan",
-                                color: "black",
-                                padding: "4px 10px",
-                                borderRadius: "12px",
-                                fontWeight: "bold",
-                                fontSize: "0.9rem",
-                                textAlign: "center",
-                                minWidth: "40px"
-                            }}
-                        >
-                        {rowData.decision0 + rowData.decision1 + rowData.decision2}
-                        </span>
-                    </>
-                );
-            }; 
-    
-            const opsBodyTemplate = (rowData) => {
-                return (
-                    <>
-                        <span className="p-column-title">Opérateurs</span>
-                        {Array.isArray(rowData.operators) 
-                            ? rowData.operators.join(" - ") 
-                            : rowData.operators}
-                    </>
-                );
-            };
 
     return (
         <PageShell icon="pi-chart-bar" title="Relevé statistique"
@@ -1316,34 +1153,6 @@ const Dashboard = () => {
 
     {(user?.profil?.name === "SCOLARITE" || user?.profil?.name === "ADMIN") && (
         <div className="grid p-fluid mt-2">
-            
-            <div className="col-12 xl:col-4">
-                <h5>Situation globale des dossiers {prog?.edition}</h5>
-
-                <div className="formgrid grid">
-                    <div className="col-12 xl:col-4">
-                        <div className="card flex flex-column align-items-center" style={{ backgroundColor: 'yellow', minHeight: '100px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                            <span style={{ color: "black", textAlign:"center" }}><b>Dossier (s) en attente <br/>{prog?.edition}</b></span>
-                            <h4 style={{ color: "black", textAlign:"center" }}>{summarizeData_?.decision0 || 0}</h4>
-                            
-                        </div>
-                    </div>      
-
-                    <div className="col-12 xl:col-4">
-                        <div className="card flex flex-column align-items-center" style={{ backgroundColor: 'palegreen', minHeight: '100px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                            <span style={{ color: "black", textAlign:"center" }}><b>Dossier (s) validés <br/>{prog?.edition}</b></span>
-                            <h4 style={{ color: "black", textAlign:"center" }}>{summarizeData_?.decision1 || 0}</h4>
-                        </div>
-                    </div>
-                    <div className="col-12 xl:col-4">
-                        <div className="card flex flex-column align-items-center" style={{ backgroundColor: 'red', minHeight: '100px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                            <span style={{ color: "white", textAlign:"center" }}><b>Dossier (s) rejetés <br/>{prog?.edition}</b></span>
-                            <h4 style={{ color: "white", textAlign:"center" }}>{summarizeData_?.decision2 || 0}</h4>
-                        </div>
-                    </div>
-                </div>
-                
-            </div>
 
             <div className="col-12 flex flex-column xl:col-8">
                 <h5>Suivi de la situation des réceptionnistes</h5>
@@ -1403,36 +1212,7 @@ const Dashboard = () => {
                 />
             </div>
             </div>
-
-            <div className="col-12 xl:col-12">
-                                        <div className="card">
-                                            <DataTable
-                                                                        ref={dt}
-                                                                        value={summarizeData}
-                                                                        paginator
-                                                                        rows={4}
-                                                                        size="small"
-                                                                        className="datatable-responsive"
-                                                                        paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
-                                                                        currentPageReportTemplate="Affichage de {first} à {last} des {totalRecords} enregistrement (s)"
-                                                                        globalFilter={globalFilter}
-                                                                        emptyMessage="Aucune donnée n'a été trouvée"
-                                                                        responsiveLayout="scroll"
-                                                                        header={header}
-                                                                    >
-                                                                                <Column field="etablissement" sortable header="Etablissement" body={SBodyTemplate} headerStyle={{ minWidth: '5rem' }} />
-                                                                                <Column header="Dossier en Attente" body={decision0BodyTemplate} headerStyle={{ minWidth: '5rem' }} />
-                                                                                <Column header="Dossier Acccepté" body={decision1BodyTemplate} headerStyle={{ minWidth: '5rem' }} />
-                                                                                <Column header="Dossier Rejeté" body={decision2BodyTemplate} headerStyle={{ minWidth: '5rem' }} />
-                                                                                <Column header="Total" body={totalBodyTemplate} headerStyle={{ minWidth: '5rem' }} />
-                                                                                <Column header="Opérateur (s)" body={opsBodyTemplate} headerStyle={{ minWidth: '5rem' }} />
-                                                                                
-                                                                                
-                                                                                
-                                            </DataTable>
-                                        </div>
-            </div>
-        </div> 
+        </div>
 
     )}
 

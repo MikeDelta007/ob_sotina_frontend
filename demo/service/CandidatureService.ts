@@ -1386,38 +1386,6 @@ export const CandidatureService = {
     });
   },
 
-  getSummarizeOperations(session : number) {
-    // axiosInstance utilise déjà baseURL, donc on met juste le path relatif
-    return axiosInstance.get(`/validation-candidats/operations-reception/${session}`)
-    .then(response => {
-        console.log('EHEHEHEHE:', response.data);
-        return response.data; // <-- ici, on retourne les données
-    })
-    .catch(error => 
-      {
-        console.error('Erreur Axios:', error);
-        console.error('Code HTTP:', error.response?.status);
-        console.error('Message:', error.response?.data);
-        return []; // on peut retourner un tableau vide pour éviter un crash
-    });
-  },
-
-  getSummarizeOperations_(session : number) {
-    // axiosInstance utilise déjà baseURL, donc on met juste le path relatif
-    return axiosInstance.get(`/validation-candidats/all-operations-reception/${session}`)
-    .then(response => {
-        console.log('EHEHEHEHE:', response.data);
-        return response.data; // <-- ici, on retourne les données
-    })
-    .catch(error => 
-      {
-        console.error('Erreur Axios:', error);
-        console.error('Code HTTP:', error.response?.status);
-        console.error('Message:', error.response?.data);
-        return []; // on peut retourner un tableau vide pour éviter un crash
-    });
-  },
-
 
   getVignettes_(session : number) {
     // axiosInstance utilise déjà baseURL, donc on met juste le path relatif
